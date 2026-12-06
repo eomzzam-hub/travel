@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-21">
+<meta name="app-build" content="20261206-22">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -1422,9 +1422,24 @@ function compressPhoto(file){
   });
 }
 
+/* 이미 저장된 사진의 ☆ — 시트의 「저장」을 따로 누르지 않아도 지금 여행에 바로 쓰고
+   서버까지 보낸다. 아직 저장하지 않은 새 사진(isNew)은 시트를 저장할 때 함께 저장된다. */
+function saveStarNow(draft, d){
+  if (!d || d.isNew || !d.id) return false;
+  var lt = liveTrip(draft && draft.tripId) || trip();
+  var p = lt ? photoById(lt, d.id) : null;
+  if (!p) return false;
+  if (!!p.star === !!d.star) return true;
+  p.star = !!d.star;
+  save();
+  renderAll();
+  return true;
+}
+
 /* 경비·일정 시트 안의 사진 편집기 (고르기 · 미리보기 · 중요 · 빼기) */
 function mountPhotoEditor(draft){
   var KEYD = uid('phd_');
+  if (!draft.tripId){ var curT = trip(); draft.tripId = curT ? curT.id : ''; }
   function paint(){
     var box = $('phStrip');
     if (!box) return;
@@ -1451,9 +1466,8 @@ function mountPhotoEditor(draft){
       var i = Number(s.getAttribute('data-phstar'));
       if (draft.list[i]){
         draft.list[i].star = !draft.list[i].star;
-        toast(draft.list[i].star
-          ? '⭐ 즐겨찾기로 표시했습니다 · 저장하면 사진 탭 ⭐ 즐겨찾기에 모입니다'
-          : '즐겨찾기에서 뺐습니다', 2200);
+        saveStarNow(draft, draft.list[i]);
+        toast(draft.list[i].star ? '⭐ 즐겨찾기로 표시했습니다' : '즐겨찾기에서 뺐습니다', 2200);
       }
       paint(); return;
     }
@@ -2132,7 +2146,7 @@ function showTripPhoto(t, list, i){
       st.textContent = q.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
       st.classList.toggle('on', !!q.star);
       renderAll();
-      toast(q.star ? '⭐ 즐겨찾기에 넣었습니다 · 사진 탭에서 모아 봅니다' : '즐겨찾기에서 빼었습니다');
+      toast(q.star ? '⭐ 즐겨찾기로 표시했습니다' : '즐겨찾기에서 뺐습니다');
     };
     opt.onDel = function(){
       askConfirm('이 사진을 삭제할까요?', '삭제').then(function(ok){
@@ -2167,13 +2181,12 @@ function openDraftPhoto(draft, i, repaint){
   };
   function starOn(){
     d.star = !d.star;
+    saveStarNow(draft, d);
     repaint();
     var st = $('lbStar');
     st.textContent = d.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
     st.classList.toggle('on', !!d.star);
-    toast(d.star
-      ? '⭐ 즐겨찾기로 표시했습니다 · 저장하면 사진 탭 ⭐ 즐겨찾기에 모입니다'
-      : '즐겨찾기에서 뺐습니다', 2200);
+    toast(d.star ? '⭐ 즐겨찾기로 표시했습니다' : '즐겨찾기에서 뺐습니다', 2200);
   }
   function delOn(){
     if (d.isNew || !d.id){ draft.list.splice(draft.list.indexOf(d), 1); }
@@ -2247,7 +2260,7 @@ function renderPhotos(){
   });
   box.innerHTML = groups.map(function(g){
     var idx = (t.start && g.date) ? daysBetween(t.start, g.date) + 1 : 0;
-    var lab = !g.date ? '날짜 없음' : (idx >= 1 ? idx + '일차' : '여행 밖');
+    var lab = !g.date ? '날짜 없음' : (idx >= 1 ? idx + '일차' : '중요 서류');
     return '<div class="dayblk"><div class="dhead"><b>' + lab + '</b><span>'
       + esc(g.date ? dateLabel(g.date) : '날짜 없음') + '</span><em>' + g.items.length + '장</em></div>'
       + '<div class="pgrid">' + g.items.map(function(p){
@@ -2387,17 +2400,15 @@ function openPhotoAdd(presetDate, sheetTitle){
       var cap = $('phCap').value.trim();
       var n = draft.list.length;
       var lt = liveTrip(t.id) || t;      /* 열어 둔 사이 새로고침이 왔어도 지금 화면에 붙인다 */
-      var nStar = 0;
       draft.list.forEach(function(d){
         var id = uid('ph_');
         addPhotoRecord(lt, {
           id: id, ts: d.ts || Date.now(), src: 'photo', refId: '', date: date,
           caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0, by: storedUser() || ''
         }, d.dataUrl);
-        if (d.star) nStar++;
       });
       save(); closeSheet(); renderAll();
-      toast(n + '장 추가했습니다' + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
+      toast(n + '장 추가했습니다');
     });
   });
 }
@@ -2748,10 +2759,8 @@ function openExpense(exp, presetDate){
       } else {
         lt.expenses.push(payload);
       }
-      var nStar = photosOf(lt, 'exp', payload.id).filter(function(p){ return p.star; }).length;
       save(); closeSheet(); renderAll();
-      toast((isEdit ? '경비를 수정했습니다' : '경비를 추가했습니다')
-        + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
+      toast(isEdit ? '경비를 수정했습니다' : '경비를 추가했습니다');
     });
 
     if (isEdit){
@@ -2839,10 +2848,8 @@ function openPlan(plan, presetDate){
       } else {
         lt.plans.push(payload);
       }
-      var nStar = photosOf(lt, 'plan', payload.id).filter(function(p){ return p.star; }).length;
       save(); closeSheet(); renderAll();
-      toast((isEdit ? '일정을 수정했습니다' : '일정을 추가했습니다')
-        + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
+      toast(isEdit ? '일정을 수정했습니다' : '일정을 추가했습니다');
     });
     if (isEdit){
       $('fpDel').addEventListener('click', function(){
