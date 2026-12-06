@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-17">
+<meta name="app-build" content="20261206-18">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -1890,7 +1890,7 @@ function planCopyText(t){
     lines.push('▪ ' + (idx >= 1 ? idx + '일차 ' : '여행 밖 ') + mdWd(d));
     items.forEach(function(p){
       var tm = timeHM(p.time);
-      var row = '· ' + (p.done ? '✔ ' : '') + (tm || '(시각없음)') + ' ' + oneLine(p.title);
+      var row = '· ' + (p.done ? '✔ ' : '') + (tm || '(시간미상)') + ' ' + oneLine(p.title);
       if (p.place) row += ' — ' + oneLine(p.place);
       lines.push(row);
     });
