@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-2">
+<meta name="app-build" content="20261206-3">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -483,6 +483,92 @@
   }
   .cacts{display:flex;gap:8px;margin-top:18px;}
   .cacts .btn{flex:1 1 0;justify-content:center;padding:11px 10px;font-size:13.5px;border-radius:11px;}
+
+  /* ---------- 동기화 · 접속중 ---------- */
+  .brandmeta.sub{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:11px;overflow:hidden;}
+  .sync-info{color:#8b93a1;font-weight:800;white-space:nowrap;}
+  .sync-info.err{color:#ff8496;}
+  .online-info{display:flex;align-items:center;gap:4px;min-width:0;}
+  .online-info .who{
+    appearance:none;border:0;background:transparent;color:#ffd166;font-size:11px;font-weight:800;
+    padding:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    max-width:56vw;font-family:inherit;line-height:1.3;
+  }
+  .online-info .who.mine{text-decoration:underline;text-underline-offset:2px;}
+  .byb{
+    flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:.02em;
+    color:var(--muted);background:var(--panel2);border:1px solid var(--line);
+    padding:1px 5px;border-radius:6px;align-self:center;line-height:1.5;
+  }
+  .plan .byb{margin-top:3px;}
+  .row .byb{margin-right:2px;}
+  .lb-by{color:#ffd166;font-weight:800;}
+
+  /* ---------- 앱 안 탭에서 열었을 때 공유 버전 안내 (앱용 사본에만 들어 있다) ---------- */
+  .sharelive{display:none;}
+  body[data-inapp] .sharelive{
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    background:var(--accent);color:var(--accent-ink);
+    font-size:12px;font-weight:800;letter-spacing:-.01em;
+    padding:9px 14px;text-decoration:none;text-align:center;
+  }
+
+  /* ---------- 잠금 (PIN) ---------- */
+  .lock{
+    position:fixed;inset:0;z-index:150;background:var(--bg);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  .lock.show{display:flex;animation:fadein .16s ease-out;}
+  .lockbox{width:100%;max-width:330px;text-align:center;}
+  .lockbox .lk-logo{width:62px;height:62px;border-radius:16px;display:block;margin:0 auto 14px;background:#000;}
+  .lockbox h2{margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;}
+  .lockbox p{margin:6px 0 20px;font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.55;word-break:keep-all;}
+  .lockbox input{
+    width:100%;font-family:inherit;font-size:22px;letter-spacing:.28em;text-align:center;
+    font-weight:800;color:var(--text);background:var(--panel);
+    border:1px solid var(--line);border-radius:13px;padding:14px 12px;
+    -webkit-text-security:disc;font-variant-numeric:tabular-nums;
+  }
+  .lockbox input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(179,20,44,.14);}
+  .lockbox .lk-btn{margin-top:10px;width:100%;justify-content:center;padding:14px 10px;font-size:15px;border-radius:13px;}
+  .lockbox .lk-msg{min-height:19px;margin-top:11px;font-size:12px;font-weight:800;color:#d92d20;line-height:1.45;word-break:keep-all;}
+  .lockbox .lk-msg.info{color:var(--muted);font-weight:700;}
+  .lockbox .lk-alt{
+    display:block;width:100%;margin-top:16px;appearance:none;border:0;background:transparent;
+    font-family:inherit;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;
+    text-decoration:underline;text-underline-offset:3px;padding:6px;
+  }
+
+  /* ---------- 내 아이디 선택 ---------- */
+  .backdrop.pick{z-index:70;}
+  .pick-sheet{max-width:420px;}
+  .pickrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+  .pickbtn{
+    flex-direction:column;align-items:center;gap:3px;padding:16px 6px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:14px;font-size:15px;
+  }
+  .pickbtn b{font-size:15px;font-weight:900;letter-spacing:.02em;}
+  .pickbtn span{font-size:10.5px;color:var(--faint);font-weight:700;}
+  .pickbtn.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
+  .fhint{font-size:11.5px;color:var(--faint);font-weight:700;line-height:1.6;}
+
+  /* ---------- 당겨서 새로고침 ---------- */
+  .pull{
+    position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 8px);z-index:55;
+    transform:translate(-50%,-46px);opacity:0;
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 14px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);
+    font-size:12px;font-weight:800;color:var(--muted);letter-spacing:-.01em;white-space:nowrap;
+    pointer-events:none;will-change:transform,opacity;
+    transition:transform .24s cubic-bezier(.2,.7,.3,1), opacity .24s ease;
+  }
+  .pull.dragging{transition:none;}
+  .pull.ready{color:var(--accent);border-color:var(--accent);}
+  .pull.busy{color:var(--text);}
+  .pull .pull-ico{display:inline-block;font-size:13px;line-height:1;color:var(--accent);}
+  .pull.busy .pull-ico{animation:pullspin .9s linear infinite;}
+  @keyframes pullspin{to{transform:rotate(360deg);}}
 </style>
 </head>
 <body>
@@ -493,6 +579,11 @@
     <div class="brand">
       <h1>travel</h1>
       <div class="brandmeta" id="tripMeta">불러오는 중…</div>
+      <div class="brandmeta sub" id="syncBar">
+        <span class="sync-info" id="syncInfo">이 기기에 저장</span>
+        <span class="dot" id="syncDot">·</span>
+        <span class="online-info" id="onlineInfo"></span>
+      </div>
     </div>
     <button class="btn ghost icon-btn" id="btnMore" type="button" aria-label="더보기" title="더보기">⋯</button>
   </div>
@@ -577,17 +668,65 @@
   </div>
 </div>
 
+<div class="pull" id="pullRefresh" aria-hidden="true">
+  <span class="pull-ico" id="pullIco">↓</span>
+  <span id="pullText">당겨서 새로고침</span>
+</div>
+
+<div class="lock" id="lockScreen" aria-hidden="true">
+  <div class="lockbox">
+    <img class="lk-logo" src="icon-192.png" alt="" width="62" height="62">
+    <h2>travel</h2>
+    <p>함께 쓰는 여행 경비·일정<br>비밀번호를 입력하면 모두의 기록을 불러옵니다</p>
+    <input type="text" id="lockPin" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="비밀번호" aria-label="비밀번호">
+    <button class="btn primary lk-btn" type="button" id="lockBtn">열기</button>
+    <div class="lk-msg" id="lockMsg"></div>
+    <button class="lk-alt" type="button" id="lockLocal">이 기기에 있는 것만 보기</button>
+  </div>
+</div>
+
+<div class="backdrop pick" id="userPick" aria-hidden="true">
+  <div class="sheet pick-sheet" role="dialog" aria-modal="true" aria-labelledby="userPickTitle">
+    <div class="sheet-head">
+      <div style="flex:1;min-width:0;">
+        <div class="sheet-title" id="userPickTitle">내 이름</div>
+        <div class="sheet-sub">지금 앱을 쓰는 사람을 고르세요. 이 기기에 기억합니다.</div>
+      </div>
+      <button class="btn ghost icon-btn" id="userPickClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="pickrow">
+        <button class="btn pickbtn" type="button" data-user="ZAM"><b>ZAM</b><span>접속중으로 표시</span></button>
+        <button class="btn pickbtn" type="button" data-user="HONG"><b>HONG</b><span>접속중으로 표시</span></button>
+        <button class="btn pickbtn" type="button" data-user="RYAN"><b>RYAN</b><span>접속중으로 표시</span></button>
+      </div>
+      <div class="fhint">고른 이름은 이 기기에 기억되고, 상단의 접속중 이름을 누르면 언제든 바꿀 수 있습니다.</div>
+    </div>
+  </div>
+</div>
+
 <input type="file" id="fileJson" accept="application/json,.json" tabindex="-1" aria-hidden="true">
 
 <script>
 /* ==========================================================================
    travel — 여행 경비·일정
-   데이터는 이 기기(localStorage)에만 저장한다. 서버 없음.
+   함께 쓰는 버전: 구글 시트(Apps Script 웹 앱)에 저장하고 PIN 으로 잠근다.
+   API_URL 이 비어 있거나 서버에 닿지 않으면 이 기기(localStorage)에만 저장한다.
    ========================================================================== */
 (function(){
 'use strict';
 
 var KEY = 'travel.data.v1';
+
+/* ---------------------------------------------------------------- 서버 연결
+   Apps Script 를 배포하고 받은 웹 앱 주소(…/exec)를 아래 한 줄에 넣으면 공유 모드가 켜진다.
+   비워 두면 지금처럼 이 기기에만 저장한다. */
+var API_URL = (typeof window !== 'undefined' && window.TRAVEL_API_URL) || '';
+
+var USERS = ['ZAM', 'HONG', 'RYAN'];   // Code.gs 의 USERS 와 같아야 한다
+var PIN_KEY = 'travel.pin';
+var USER_KEY = 'travel.user';
+var BACKUP_KEY = 'travel.local-backup.';   // 로컬 기록을 시트 것으로 바꾸기 전에 남기는 사본
 var DEFAULT_FX = 18000;       // 18,000동 = 1,000원
 var DEFAULT_FX_USD = 1420;    // 1달러 = 1,420원
 var DEFAULT_FX_PHP = 24.5;    // 1페소 = 24.5원
@@ -843,9 +982,30 @@ function load(){
 var D = load();
 var state = { tab: 'exp', cat: null, editing: null, phFilter: 'all' };
 
+/* ---------------------------------------------------------------- 동기화 상태 */
+var SYNC = {
+  on: !!API_URL,      // 서버(Apps Script)에 연결할지
+  ready: false,       // PIN 통과 + 첫 데이터 반영 끝
+  pin: '',
+  version: '',        // 마지막으로 받은 서버 버전
+  base: null,         // 마지막으로 서버와 맞춘 데이터 사본(보낼 것·지울 것을 가리는 기준)
+  dirty: false,       // 아직 서버에 못 보낸 변경이 있음
+  pushing: false,
+  pulling: false,
+  again: false,
+  suspend: false,     // 서버에서 받은 것을 화면에 앉히는 동안은 다시 보내지 않는다
+  timer: null,
+  pushTimer: null,
+  lastSync: 0,
+  visBound: false,
+  localOnly: false,   // 「이 기기에 있는 것만 보기」를 고른 상태
+  online: []
+};
+
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
   catch (e) { toast('저장하지 못했습니다 · 저장 공간을 확인해 주세요'); }
+  markDirty();
 }
 function trip(){
   var t = null;
@@ -984,15 +1144,37 @@ function dropRefPhotos(t, src, refId){
 }
 function hydratePhotos(root){
   if (!root || !root.querySelectorAll) return;
+  var t = trip();
   var nodes = root.querySelectorAll('[data-photo-src]');
   for (var i = 0; i < nodes.length; i++){
     (function(node){
       var id = node.getAttribute('data-photo-src');
       if (!id) return;
-      if (PHMEM[id]){ node.src = PHMEM[id]; return; }
-      phGet(id).then(function(url){ if (url){ PHMEM[id] = url; node.src = url; } });
+      var p = t ? photoById(t, id) : null;
+      var url = photoURL(p, node.hasAttribute('data-photo-full'));
+      if (url){
+        node.src = url;
+        if (!PHMEM[id]){
+          node.onerror = function(){
+            node.onerror = null;
+            phGet(id).then(function(u){ if (u) node.src = u; });   // 오프라인·드라이브 접근 실패 시 이 기기 사본
+          };
+        }
+        return;
+      }
+      phGet(id).then(function(u){ if (u){ PHMEM[id] = u; node.src = u; } });
     })(nodes[i]);
   }
+}
+
+/* 사진 한 장의 화면 주소
+   · 방금 고른 사진(아직 올리기 전): 메모리에 든 dataURL
+   · 서버에 올라간 사진: 드라이브 썸네일 주소(목록은 작게, 크게 보기는 원본) */
+function photoURL(p, big){
+  if (!p) return '';
+  if (PHMEM[p.id]) return PHMEM[p.id];
+  if (big) return p.url || p.thumb || '';
+  return p.thumb || p.url || '';
 }
 
 /* 사진 줄이기 — 긴 변 1200px, JPEG 0.78 (아주 크면 900px·0.7로 한 번 더) */
@@ -1098,6 +1280,17 @@ function mountPhotoEditor(draft){
   return { paint: paint };
 }
 
+/* 사진 메타데이터 한 장을 여행에 붙이고, 원본 사본은 이 기기에도 둔다.
+   (서버에 올라가면 드라이브 주소로 보여 주고, 오프라인이면 이 사본으로 보여 준다) */
+function addPhotoRecord(t, p, dataUrl){
+  t.photos.push(p);
+  if (dataUrl){
+    PHMEM[p.id] = dataUrl;
+    phPut(p.id, dataUrl).catch(function(){ toast('사진을 저장하지 못했습니다 · 저장 공간을 확인해 주세요'); });
+  }
+  return p.id;
+}
+
 /* 시트에서 고른 사진을 저장한다. refId/date는 저장되는 항목의 것. */
 function applyPhotoDraft(t, src, refId, date, draft){
   draft.removed.forEach(function(id){ dropPhotos(t, [id]); });
@@ -1106,11 +1299,10 @@ function applyPhotoDraft(t, src, refId, date, draft){
     if (d.isNew){
       var id = uid('ph_');
       ids.push(id);
-      t.photos.push({
+      addPhotoRecord(t, {
         id: id, ts: d.ts || Date.now(), src: src, refId: refId, date: date,
         caption: '', star: !!d.star, w: d.w || 0, h: d.h || 0
-      });
-      phPut(id, d.dataUrl).catch(function(){ toast('사진을 저장하지 못했습니다 · 저장 공간을 확인해 주세요'); });
+      }, d.dataUrl);
     } else {
       ids.push(d.id);
       var p = photoById(t, d.id);
@@ -1174,6 +1366,78 @@ function renderHeader(){
   var dd = ddayLabel(t);
   if (dd) h += ' · <span class="dday">' + esc(dd) + '</span>';
   meta.innerHTML = h;
+}
+
+function hhmm(ms){
+  var d = new Date(ms || Date.now());
+  return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+}
+
+/* 상단 동기화 표시 — 공유 모드가 아니면 「이 기기에 저장」만 보인다. */
+function renderSync(){
+  var s = $('syncInfo'), dot = $('syncDot'), on = $('onlineInfo');
+  if (!s) return;
+  if (!SYNC.on){
+    s.textContent = '이 기기에 저장';
+    s.classList.remove('err');
+    if (dot) dot.classList.add('hide');
+    if (on) on.innerHTML = '';
+    return;
+  }
+  if (dot) dot.classList.remove('hide');
+  if (SYNC.localOnly){
+    s.textContent = '이 기기에만 저장';
+    s.classList.remove('err');
+    if (dot) dot.classList.add('hide');
+    renderOnline([]);
+    return;
+  }
+  if (SYNC.lastSync){
+    s.textContent = '동기화 ' + hhmm(SYNC.lastSync);
+    s.classList.remove('err');
+  } else {
+    s.textContent = '연결 중…';
+    s.classList.remove('err');
+  }
+  renderOnline(SYNC.online);
+}
+
+function setSync(ok){
+  if (!SYNC.on) return;
+  var s = $('syncInfo');
+  if (!s) return;
+  if (ok){
+    SYNC.lastSync = Date.now();
+    s.textContent = '동기화 ' + hhmm(SYNC.lastSync);
+    s.classList.remove('err');
+  } else {
+    s.textContent = '연결 끊김 · 마지막 ' + hhmm(SYNC.lastSync);
+    s.classList.add('err');
+  }
+}
+
+/* 접속중인 사람 — 서버가 주는 순서(먼저 들어온 사람이 앞)를 그대로 쓴다. */
+function renderOnline(list){
+  var box = $('onlineInfo');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!SYNC.on || !SYNC.ready) return;
+  var me = storedUser();
+  var ordered = [];
+  (list || []).forEach(function(u){
+    u = String(u || '').toUpperCase();
+    if (u && USERS.indexOf(u) >= 0 && ordered.indexOf(u) < 0) ordered.push(u);
+  });
+  if (me && ordered.indexOf(me) < 0) ordered.push(me);
+  if (!ordered.length) return;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'who' + (me ? ' mine' : '');
+  b.textContent = ordered.join(', ') + ' 접속중';
+  b.title = me ? '내 이름 ' + me + ' — 눌러서 바꾸기' : '내 이름 고르기';
+  b.setAttribute('aria-label', b.title);
+  b.addEventListener('click', function(){ openUserPick(); });
+  box.appendChild(b);
 }
 
 function renderTrips(){
@@ -1268,6 +1532,7 @@ function expRow(e, t){
     + '<span class="catdot" style="background:' + c.c + '"></span>'
     + '<span class="main"><span class="t">' + esc(e.title) + '</span>'
     + '<span class="m">' + m.join(' · ') + '</span></span>'
+    + ((SYNC.on && e.by) ? '<span class="byb">' + esc(e.by) + '</span>' : '')
     + thumb
     + '<b class="amt">' + num(e.amount) + '<span style="font-size:11px;font-weight:700;color:var(--faint);margin-left:1px">원</span>'
     + sub + '</b>'
@@ -1368,6 +1633,7 @@ function renderPlans(){
           + '<div class="ptitle">' + esc(p.title) + '</div>'
           + (meta.length ? '<div class="pmeta">' + meta.join(' · ') + '</div>' : '')
           + '</div>'
+          + ((SYNC.on && p.by) ? '<span class="byb">' + esc(p.by) + '</span>' : '')
           + thumb
           + '<button class="pchk' + (p.done ? ' on' : '') + '" type="button" data-toggle="' + esc(p.id) + '" aria-label="완료 표시">✓</button>'
           + '</div>';
@@ -1397,7 +1663,11 @@ function showLightbox(opt){
   img.alt = opt.caption || '';
   if (opt.dataUrl) img.src = opt.dataUrl;
   else if (opt.id){
-    phGet(opt.id).then(function(url){
+    var t = trip();
+    var p = t ? photoById(t, opt.id) : null;
+    var direct = p ? photoURL(p, true) : '';
+    if (direct) img.src = direct;
+    else phGet(opt.id).then(function(url){
       if (url) img.src = url;
       else $('lbCap').textContent = (opt.caption || '') + ' (사진을 불러오지 못했습니다)';
     });
@@ -1421,7 +1691,7 @@ function openPhotoById(id){
   showLightbox({
     id: id,
     dateText: dateLabel(photoDate(t, p)),
-    srcText: photoSource(t, p),
+    srcText: photoSource(t, p) + (p.by ? ' · ' + p.by : ''),
     caption: p.caption || '',
     star: !!p.star,
     onStar: function(){
@@ -1580,11 +1850,10 @@ function openPhotoAdd(presetDate){
       var n = draft.list.length;
       draft.list.forEach(function(d){
         var id = uid('ph_');
-        t.photos.push({
+        addPhotoRecord(t, {
           id: id, ts: d.ts || Date.now(), src: 'photo', refId: '', date: date,
           caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0
-        });
-        phPut(id, d.dataUrl).catch(function(){ toast('사진을 저장하지 못했습니다 · 저장 공간을 확인해 주세요'); });
+        }, d.dataUrl);
       });
       save(); closeSheet(); renderAll();
       toast(n + '장 추가했습니다');
@@ -1605,6 +1874,7 @@ function renderTab(){
 function renderAll(){
   D = normalize(D);
   renderHeader();
+  renderSync();
   renderTrips();
   renderSummary();
   renderCats();
@@ -2089,7 +2359,14 @@ function backupJson(withPhotos){
   toast('사진 담는 중…', 1600);
   Promise.all(ids.map(function(id){ return phGet(id); })).then(function(urls){
     var map = {};
-    ids.forEach(function(id, i){ if (urls[i]) map[id] = urls[i]; });
+    var byId = {};
+    D.trips.forEach(function(t){ (t.photos || []).forEach(function(p){ byId[p.id] = p; }); });
+    ids.forEach(function(id, i){
+      if (urls[i]) map[id] = urls[i];
+      else if (byId[id] && (byId[id].fileId || byId[id].url)){
+        map[id] = { fileId: byId[id].fileId || '', url: byId[id].url || '' };   // 드라이브에 있는 사진은 파일id 로
+      }
+    });
     var out = { app: 'travel', v: D.v, exported: today(), data: D, photos: map };
     download(JSON.stringify(out), 'travel-backup-photos-' + today() + '.json', 'application/json');
     toast('사진 ' + Object.keys(map).length + '장까지 백업했습니다');
@@ -2107,7 +2384,13 @@ function restoreJson(file){
       if (!ok) return;
       D = normalize(data);
       if (parsed && parsed.photos && typeof parsed.photos === 'object'){
-        Object.keys(parsed.photos).forEach(function(id){ phPut(id, parsed.photos[id]); });
+        Object.keys(parsed.photos).forEach(function(id){
+          if (typeof parsed.photos[id] === 'string') phPut(id, parsed.photos[id]);
+        });
+      }
+      if (SYNC.on && SYNC.ready){
+        /* 복원은 더하기만 한다 — 시트에 있는 다른 기록을 지우지 않도록 기준을 비워 둔다 */
+        SYNC.base = { v: 1, current: null, trips: [] };
       }
       save(); renderAll();
       toast('백업을 복원했습니다');
@@ -2124,16 +2407,631 @@ $('fileJson').addEventListener('change', function(){
 /* ---------------------------------------------------------------- 메뉴 */
 function openMenu(){
   var t = trip();
+  var me = storedUser();
   var h = '<div class="menu">'
+    + (SYNC.on ? '<button type="button" data-act="userpick"><span class="mi">👤</span>내 이름<span class="ms">' + esc(me || '고르기') + '</span></button>' : '')
+    + (SYNC.on ? '<button type="button" data-act="syncnow"><span class="mi">⟳</span>지금 새로고침<span class="ms">' + (SYNC.lastSync ? hhmm(SYNC.lastSync) : '동기화') + '</span></button>' : '')
     + (t ? '<button type="button" data-act="edittrip"><span class="mi">✏️</span>여행 정보 수정<span class="ms">' + esc(t.name) + '</span></button>' : '')
     + '<button type="button" data-act="newtrip"><span class="mi">＋</span>새 여행 추가</button>'
     + '<button type="button" data-act="csv"><span class="mi">📄</span>경비 CSV 내보내기<span class="ms">이 여행</span></button>'
     + '<button type="button" data-act="backup"><span class="mi">💾</span>JSON 백업<span class="ms">사진 원본 제외</span></button>'
     + '<button type="button" data-act="backupall"><span class="mi">🖼️</span>JSON 백업 (사진 포함)<span class="ms">용량 큼</span></button>'
     + '<label for="fileJson"><span class="mi">📥</span>JSON 복원</label>'
+    + (SYNC.on ? '<button type="button" data-act="lock"><span class="mi">🔒</span>잠그기<span class="ms">비밀번호 다시 묻기</span></button>' : '')
     + '</div>';
-  openSheet('더보기', '경비·일정·사진은 이 기기에만 저장됩니다', h);
+  openSheet('더보기', SYNC.on ? '구글 시트에 저장 · 함께 쓰는 중' : '경비·일정·사진은 이 기기에만 저장됩니다', h);
 }
+
+/* ==========================================================================
+   함께 쓰기 — PIN · 구글 시트 동기화 · 접속 표시
+   API_URL 이 없으면 이 모듈은 조용히 쉬고, 앱은 지금처럼 이 기기에만 저장한다.
+   ========================================================================== */
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function storedPin(){ try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }
+function savePin(p){
+  try { if (p) localStorage.setItem(PIN_KEY, p); else localStorage.removeItem(PIN_KEY); } catch (e) {}
+}
+function storedUser(){
+  var u = '';
+  try { u = String(localStorage.getItem(USER_KEY) || '').toUpperCase(); } catch (e) { u = ''; }
+  return USERS.indexOf(u) >= 0 ? u : '';
+}
+function saveUser(u){
+  var v = USERS.indexOf(String(u || '').toUpperCase()) >= 0 ? String(u).toUpperCase() : '';
+  try { if (v) localStorage.setItem(USER_KEY, v); else localStorage.removeItem(USER_KEY); } catch (e) {}
+  return v;
+}
+
+/* ---------------------------------------------------------------- 서버 호출 */
+function apiError(j){
+  var code = (j && j.error) ? String(j.error) : '';
+  var err = new Error(code === 'PIN_INVALID' ? '비밀번호가 틀렸습니다' : (code || '서버 오류'));
+  err.code = code;
+  return err;
+}
+function readJson(res){
+  return res.text().then(function(text){
+    var j = null;
+    try { j = JSON.parse(text); } catch (e) { j = null; }
+    if (!j){
+      var bad = new Error('구글 시트에 연결하지 못했습니다. Apps Script 배포 액세스를 「모든 사용자」로 바꿔 주세요.');
+      bad.code = 'NOT_JSON';
+      throw bad;
+    }
+    if (j.ok !== true) throw apiError(j);
+    return j.data;
+  });
+}
+function netFail(){
+  var e = new Error('서버에 연결하지 못했습니다. 네트워크를 확인해 주세요.');
+  e.code = 'NETWORK';
+  return e;
+}
+function guard(p){
+  return p.catch(function(err){
+    if (err && err.code) throw err;
+    throw netFail();
+  });
+}
+function apiGet(action){
+  var url = API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?')
+    + 'action=' + encodeURIComponent(action)
+    + '&pin=' + encodeURIComponent(SYNC.pin)
+    + '&user=' + encodeURIComponent(storedUser());
+  return guard(fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' }).then(readJson));
+}
+function apiPost(action, payload){
+  var body = { pin: SYNC.pin, action: action, user: storedUser() };
+  if (payload && typeof payload === 'object'){
+    for (var k in payload){
+      if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+    }
+  }
+  return guard(fetch(API_URL, {
+    method: 'POST',
+    redirect: 'follow',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // CORS preflight 를 피한다
+    body: JSON.stringify(body)
+  }).then(readJson));
+}
+function api(action, arg){
+  if (action === 'getData') return apiGet('getData');
+  if (action === 'heartbeat') return apiGet('heartbeat');
+  if (action === 'saveTrip') return apiPost('saveTrip', { trip: arg });
+  if (action === 'deleteTrip') return apiPost('deleteTrip', { id: arg });
+  if (action === 'saveExpense') return apiPost('saveExpense', arg);
+  if (action === 'deleteExpense') return apiPost('deleteExpense', { id: arg });
+  if (action === 'saveSchedule') return apiPost('saveSchedule', arg);
+  if (action === 'deleteSchedule') return apiPost('deleteSchedule', { id: arg });
+  if (action === 'savePhoto') return apiPost('savePhoto', { photo: arg });
+  if (action === 'deletePhoto') return apiPost('deletePhoto', { id: arg });
+  if (action === 'uploadPhoto') return apiPost('uploadPhoto', arg);
+  return Promise.reject(new Error('알 수 없는 요청입니다'));
+}
+
+/* ---------------------------------------------------------------- 잠금 */
+function setLockMsg(msg, info){
+  var el = $('lockMsg');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('info', !!info);
+}
+function showLock(msg, info){
+  if ($('backdrop').classList.contains('show')) closeSheet();
+  $('lockScreen').classList.add('show');
+  $('lockScreen').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('locked');
+  setLockMsg(msg || '', info);
+  $('lockPin').value = '';
+  $('lockPin').disabled = false;
+  $('lockBtn').disabled = false;
+  setTimeout(function(){ try { $('lockPin').focus(); } catch (e) {} }, 150);
+}
+function hideLock(){
+  $('lockScreen').classList.remove('show');
+  $('lockScreen').setAttribute('aria-hidden', 'true');
+  if (!$('backdrop').classList.contains('show')) document.body.classList.remove('locked');
+  setLockMsg('');
+  $('lockPin').value = '';
+}
+
+/* 입력한 비밀번호로 실제 데이터를 받아 와 본다. 틀리면 서버가 PIN_INVALID 로 답한다. */
+function unlock(pin, quiet){
+  var p = String(pin || '').replace(/\s/g, '');
+  if (!p){ setLockMsg('비밀번호를 입력하세요'); return Promise.resolve(false); }
+  SYNC.pin = p;
+  SYNC.localOnly = false;
+  $('lockBtn').disabled = true;
+  $('lockPin').disabled = true;
+  if (!quiet) setLockMsg('확인 중…', true);
+  return apiGet('getData').then(function(j){
+    savePin(p);
+    SYNC.ready = true;
+    applyServer(j, true);
+    hideLock();
+    startSync();
+    if (!storedUser()) openUserPick();
+    return true;
+  }).catch(function(err){
+    SYNC.pin = '';
+    SYNC.ready = false;
+    if (err && err.code === 'PIN_INVALID') savePin('');
+    showLock((err && err.code === 'PIN_INVALID')
+      ? '비밀번호가 틀렸습니다'
+      : ((err && err.message) || '연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'));
+    return false;
+  });
+}
+
+function lockNow(){
+  savePin('');
+  SYNC.pin = '';
+  SYNC.ready = false;
+  SYNC.localOnly = false;
+  if (SYNC.timer){ clearInterval(SYNC.timer); SYNC.timer = null; }
+  showLock('');
+}
+
+/* ---------------------------------------------------------------- 내 이름 · 접속중 */
+function markPick(){
+  var me = storedUser();
+  var btns = document.querySelectorAll('.pickbtn');
+  for (var i = 0; i < btns.length; i++){
+    var on = btns[i].getAttribute('data-user') === me;
+    btns[i].classList.toggle('on', on);
+    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+function openUserPick(){
+  if (!SYNC.on) return;
+  markPick();
+  $('userPick').classList.add('show');
+  $('userPick').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('locked');
+}
+function closeUserPick(){
+  $('userPick').classList.remove('show');
+  $('userPick').setAttribute('aria-hidden', 'true');
+  if (!$('backdrop').classList.contains('show') && !$('lockScreen').classList.contains('show')){
+    document.body.classList.remove('locked');
+  }
+}
+function chooseUser(u){
+  var v = saveUser(u);
+  if (!v) return;
+  closeUserPick();
+  renderOnline(SYNC.online);
+  toast(v + ' 접속중');
+  api('heartbeat').then(function(j){ if (j && j.online){ SYNC.online = j.online; renderOnline(j.online); } }).catch(function(){});
+}
+
+/* ---------------------------------------------------------------- 서버 → 화면 */
+function adopt(data){
+  SYNC.suspend = true;
+  D = normalize(data);
+  if (!D.trips.some(function(t){ return t.id === D.current; })){
+    D.current = D.trips.length ? D.trips[0].id : null;
+  }
+  try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {}
+  SYNC.suspend = false;
+  renderAll();
+}
+
+function backupLocal(){
+  try { localStorage.setItem(BACKUP_KEY + Date.now(), JSON.stringify(D)); }
+  catch (e) {
+    try { localStorage.setItem(BACKUP_KEY + Date.now(), JSON.stringify({ v: D.v, current: D.current, trips: D.trips })); } catch (e2) {}
+  }
+}
+
+/* 이 기기에만 있는 기록을 찾아 서버 자료에 더한다. 서버 기록은 건드리지 않는다. */
+function localExtra(server){
+  var data = clone(server);
+  var byId = {};
+  data.trips.forEach(function(t){ byId[t.id] = t; });
+  var c = { trips: 0, expenses: 0, plans: 0, photos: 0, total: 0 };
+  D.trips.forEach(function(t){
+    var st = byId[t.id];
+    if (!st){
+      data.trips.push(clone(t));
+      c.trips++;
+      c.expenses += t.expenses.length;
+      c.plans += t.plans.length;
+      c.photos += t.photos.length;
+      return;
+    }
+    var sE = {}, sP = {}, sH = {};
+    st.expenses.forEach(function(e){ sE[e.id] = 1; });
+    st.plans.forEach(function(p){ sP[p.id] = 1; });
+    st.photos.forEach(function(p){ sH[p.id] = 1; });
+    t.expenses.forEach(function(e){ if (!sE[e.id]){ st.expenses.push(clone(e)); c.expenses++; } });
+    t.plans.forEach(function(p){ if (!sP[p.id]){ st.plans.push(clone(p)); c.plans++; } });
+    t.photos.forEach(function(p){ if (!sH[p.id]){ st.photos.push(clone(p)); c.photos++; } });
+  });
+  c.total = c.trips + c.expenses + c.plans + c.photos;
+  return c.total ? { data: data, count: c } : null;
+}
+
+function applyServer(j, boot){
+  var server = normalize({ v: 1, current: D.current, trips: j.trips || [] });
+  SYNC.version = String(j.version || '');
+  SYNC.online = j.online || [];
+
+  var extra = boot ? localExtra(server) : null;
+  if (extra){
+    SYNC.base = clone(server);
+    var c = extra.count, bits = [];
+    if (c.trips) bits.push('여행 ' + c.trips);
+    if (c.expenses) bits.push('경비 ' + c.expenses);
+    if (c.plans) bits.push('일정 ' + c.plans);
+    if (c.photos) bits.push('사진 ' + c.photos);
+    askConfirm('이 기기에만 있던 기록이 있습니다 (' + bits.join(' · ') + '). 시트에 올려 함께 볼까요?', '올리기')
+      .then(function(ok){
+        if (ok){
+          adopt(extra.data);
+          SYNC.dirty = true;
+          kickPush();
+          toast('이 기기 기록을 시트에 올리는 중…', 1800);
+        } else {
+          backupLocal();
+          adopt(server);
+          setSync(true);
+        }
+      });
+    return;
+  }
+  adopt(server);
+  setSync(true);
+}
+
+/* ---------------------------------------------------------------- 화면 → 서버 */
+function markDirty(){
+  if (!SYNC.on || !SYNC.ready || SYNC.suspend) return;
+  SYNC.dirty = true;
+  schedulePush();
+}
+function schedulePush(){
+  if (!SYNC.on || !SYNC.ready || SYNC.suspend) return;
+  clearTimeout(SYNC.pushTimer);
+  SYNC.pushTimer = setTimeout(function(){ kickPush(); }, 600);
+}
+
+function sameFields(a, b, keys){
+  if (!a || !b) return false;
+  for (var i = 0; i < keys.length; i++){
+    var k = keys[i];
+    if (String(a[k] == null ? '' : a[k]) !== String(b[k] == null ? '' : b[k])) return false;
+  }
+  return true;
+}
+var TRIP_KEYS = ['name', 'start', 'end', 'people', 'budget', 'fx', 'fxUSD', 'fxPHP', 'memo'];
+var EXP_KEYS = ['date', 'cat', 'title', 'amount', 'cur', 'orig', 'rate', 'memo'];
+var PLAN_KEYS = ['date', 'time', 'title', 'place', 'memo', 'done'];
+var PH_KEYS = ['star', 'caption', 'date', 'src', 'refId'];
+
+function photoIdsOf(t, src, refId){
+  var out = [];
+  (t.photos || []).forEach(function(p){ if (p.src === src && p.refId === refId) out.push(p.id); });
+  return out;
+}
+
+/* 마지막으로 서버와 맞춘 사본(base)과 지금 화면(D)을 견주어 보낼 것만 고른다. */
+function collectOps(base, now){
+  var ops = [];
+  var bT = {}, nT = {};
+  (base.trips || []).forEach(function(t){ bT[t.id] = t; });
+  now.trips.forEach(function(t){ nT[t.id] = t; });
+  Object.keys(bT).forEach(function(id){ if (!nT[id]) ops.push({ a: 'deleteTrip', id: id }); });
+
+  now.trips.forEach(function(t){
+    var b = bT[t.id];
+    if (!b || !sameFields(t, b, TRIP_KEYS)) ops.push({ a: 'saveTrip', trip: t });
+
+    var bE = {}, nE = {};
+    (b ? b.expenses : []).forEach(function(e){ bE[e.id] = e; });
+    t.expenses.forEach(function(e){ nE[e.id] = e; });
+    Object.keys(bE).forEach(function(id){ if (!nE[id]) ops.push({ a: 'deleteExpense', id: id }); });
+    t.expenses.forEach(function(e){
+      var o = bE[e.id];
+      if (!o || !sameFields(e, o, EXP_KEYS)) ops.push({ a: 'saveExpense', tripId: t.id, rec: e, photoIds: photoIdsOf(t, 'exp', e.id) });
+    });
+
+    var bP = {}, nP = {};
+    (b ? b.plans : []).forEach(function(p){ bP[p.id] = p; });
+    t.plans.forEach(function(p){ nP[p.id] = p; });
+    Object.keys(bP).forEach(function(id){ if (!nP[id]) ops.push({ a: 'deleteSchedule', id: id }); });
+    t.plans.forEach(function(p){
+      var o = bP[p.id];
+      if (!o || !sameFields(p, o, PLAN_KEYS)) ops.push({ a: 'saveSchedule', tripId: t.id, rec: p, photoIds: photoIdsOf(t, 'plan', p.id) });
+    });
+
+    var bH = {}, nH = {};
+    (b ? b.photos : []).forEach(function(p){ bH[p.id] = p; });
+    t.photos.forEach(function(p){ nH[p.id] = p; });
+    Object.keys(bH).forEach(function(id){ if (!nH[id]) ops.push({ a: 'deletePhoto', id: id }); });
+    t.photos.forEach(function(p){
+      var o = bH[p.id];
+      if (!o){
+        if (p.fileId) ops.push({ a: 'savePhoto', tripId: t.id, rec: p });
+        else ops.push({ a: 'uploadPhoto', tripId: t.id, rec: p });
+      } else if (!sameFields(p, o, PH_KEYS)){
+        ops.push({ a: 'savePhoto', tripId: t.id, rec: p });
+      }
+    });
+  });
+  return ops;
+}
+
+function tripPayload(t){
+  return { id: t.id, name: t.name, start: t.start, end: t.end, people: t.people,
+    budget: t.budget, fx: t.fx, fxUSD: t.fxUSD, fxPHP: t.fxPHP, memo: t.memo || '' };
+}
+function expPayload(tripId, e, photoIds){
+  return { id: e.id, tripId: tripId, date: e.date, cat: e.cat, title: e.title,
+    amount: e.amount, cur: e.cur, orig: e.orig, rate: e.rate, memo: e.memo || '', photoIds: photoIds || [] };
+}
+function planPayload(tripId, p, photoIds){
+  return { id: p.id, tripId: tripId, date: p.date, time: p.time || '', title: p.title,
+    place: p.place || '', memo: p.memo || '', done: !!p.done, photoIds: photoIds || [] };
+}
+function photoPayload(tripId, p){
+  return { id: p.id, tripId: tripId, src: p.src, refId: p.refId || '', date: p.date || '',
+    star: !!p.star, caption: p.caption || '', w: p.w || 0, h: p.h || 0,
+    fileId: p.fileId || '', name: p.name || '', url: p.url || '' };
+}
+
+/* 사진 원본 — 방금 고른 사진은 메모리에, 예전 사진은 이 기기 IndexedDB 에 있다. */
+function photoData(id){
+  if (PHMEM[id]) return Promise.resolve(PHMEM[id]);
+  return phGet(id).then(function(u){ return u || ''; });
+}
+
+function perform(op){
+  if (op.a === 'saveTrip') return api('saveTrip', tripPayload(op.trip));
+  if (op.a === 'deleteTrip') return api('deleteTrip', op.id);
+  if (op.a === 'saveExpense') return api('saveExpense', { expense: expPayload(op.tripId, op.rec, op.photoIds) });
+  if (op.a === 'deleteExpense') return api('deleteExpense', op.id);
+  if (op.a === 'saveSchedule') return api('saveSchedule', { plan: planPayload(op.tripId, op.rec, op.photoIds) });
+  if (op.a === 'deleteSchedule') return api('deleteSchedule', op.id);
+  if (op.a === 'savePhoto') return api('savePhoto', photoPayload(op.tripId, op.rec));
+  if (op.a === 'deletePhoto') return api('deletePhoto', op.id);
+  if (op.a === 'uploadPhoto'){
+    return photoData(op.rec.id).then(function(dataUrl){
+      if (!dataUrl) throw new Error('사진 원본을 찾지 못했습니다');
+      return api('uploadPhoto', { photo: photoPayload(op.tripId, op.rec), data: dataUrl });
+    });
+  }
+  return Promise.resolve(null);
+}
+
+/* 올린 사진의 드라이브 주소를 화면 기록에 앉힌다(다시 올리지 않도록). */
+function applyEcho(op, res){
+  if (!res) return;
+  if (op.a === 'uploadPhoto' || op.a === 'savePhoto'){
+    var t = null;
+    for (var i = 0; i < D.trips.length; i++) if (D.trips[i].id === op.tripId) t = D.trips[i];
+    var p = t ? photoById(t, op.rec.id) : null;
+    if (p){
+      if (res.fileId) p.fileId = res.fileId;
+      if (res.url) p.url = res.url;
+      if (res.name) p.name = res.name;
+      if (res.fileId) p.thumb = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(res.fileId) + '&sz=w400';
+      delete PHMEM[p.id];        // 이제 드라이브 주소로 보여 준다(사본은 이 기기에 남아 오프라인에 쓰인다)
+    }
+  } else if (op.a === 'saveTrip' && res.updated){
+    op.trip.updated = res.updated;
+  }
+}
+
+function kickPush(){
+  if (!SYNC.on || !SYNC.ready || SYNC.suspend) return Promise.resolve(false);
+  if (SYNC.pushing){ SYNC.again = true; return Promise.resolve(false); }
+  if (!SYNC.base) SYNC.base = clone(D);
+  var ops = collectOps(SYNC.base, D);
+  if (!ops.length){ SYNC.dirty = false; setSync(true); return Promise.resolve(true); }
+  SYNC.pushing = true;
+  var failed = null;
+  var chain = Promise.resolve();
+  ops.forEach(function(op){
+    chain = chain.then(function(){
+      if (failed) return null;
+      return perform(op).then(function(res){ applyEcho(op, res); }, function(err){ failed = err; });
+    });
+  });
+  return chain.then(function(){
+    SYNC.pushing = false;
+    if (failed){
+      setSync(false);
+      if (failed.code === 'PIN_INVALID') reinLock();
+      return false;
+    }
+    SYNC.base = clone(D);
+    SYNC.dirty = false;
+    setSync(true);
+    if (SYNC.again){ SYNC.again = false; return kickPush(); }
+    return true;
+  });
+}
+
+function reinLock(){
+  SYNC.ready = false;
+  SYNC.dirty = false;
+  savePin('');
+  if (SYNC.timer){ clearInterval(SYNC.timer); SYNC.timer = null; }
+  showLock('다시 잠겼습니다. 비밀번호를 입력하세요');
+}
+
+/* ---------------------------------------------------------------- 새로 받기 */
+function startSync(){
+  if (!SYNC.on || !SYNC.ready) return;
+  setSync(true);
+  renderSync();
+  clearInterval(SYNC.timer);
+  SYNC.timer = setInterval(poll, 10000);
+  if (!SYNC.visBound){
+    SYNC.visBound = true;
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) poll(); });
+  }
+}
+
+function poll(){
+  if (!SYNC.on || !SYNC.ready || SYNC.localOnly) return Promise.resolve(false);
+  if (typeof document !== 'undefined' && document.hidden) return Promise.resolve(false);
+  if (SYNC.pushing || SYNC.pulling) return Promise.resolve(false);
+  if (SYNC.dirty){ kickPush(); return Promise.resolve(false); }
+  SYNC.pulling = true;
+  return apiGet('getData').then(function(j){
+    SYNC.pulling = false;
+    if (j.online){ SYNC.online = j.online; renderOnline(j.online); }
+    var v = String(j.version || '');
+    if (v !== SYNC.version){
+      SYNC.version = v;
+      applyServer(j, false);
+    } else {
+      setSync(true);
+    }
+    return true;
+  }).catch(function(err){
+    SYNC.pulling = false;
+    setSync(false);
+    if (err && err.code === 'PIN_INVALID') reinLock();
+    return false;
+  });
+}
+
+/* 당겨서 새로고침·「지금 새로고침」이 같이 쓴다. */
+function manualRefresh(){
+  if (!SYNC.on || !SYNC.ready) return Promise.resolve(false);
+  var p = SYNC.dirty ? kickPush() : Promise.resolve(true);
+  return p.then(function(){ return poll(); }).then(function(ok){
+    if (ok === false && !SYNC.dirty) setSync(false);
+    return ok !== false;
+  });
+}
+
+/* ---------------------------------------------------------------- 당겨서 새로고침 */
+(function (global) {
+  function createPull(o) {
+    var THRESHOLD = o.threshold || 65, MAX_PULL = o.maxPull || 112;
+    var settleMs = (o.settleMs == null) ? 620 : o.settleMs;
+    var el = o.el || null, textEl = o.textEl || null, iconEl = o.iconEl || null;
+    var getScrollY = o.getScrollY || function(){ return 0; };
+    var isBlocked = o.isBlocked || function(){ return false; };
+    var onRefresh = o.onRefresh || function(){ return Promise.resolve(true); };
+    var s = { active: false, busy: false, startY: 0, dist: 0, ready: false, timer: null };
+
+    function cls(n, on){ if (el && el.classList){ if (on) el.classList.add(n); else el.classList.remove(n); } }
+    function sty(k, v){ if (el && el.style) el.style[k] = v; }
+    function txt(t){ if (textEl) textEl.textContent = t; }
+    function ico(t){ if (iconEl) iconEl.textContent = t; }
+    function paint(){
+      var p = s.dist <= 0 ? 0 : Math.min(1, s.dist / THRESHOLD);
+      sty('transform', 'translate(-50%, ' + Math.round(-46 + p * 52) + 'px)');
+      sty('opacity', String(s.dist <= 0 ? 0 : Math.min(1, s.dist / 22)));
+    }
+    function collapse(){
+      s.active = false; s.ready = false; s.dist = 0;
+      cls('dragging', false); cls('ready', false); cls('busy', false); paint();
+    }
+    function start(e){
+      if (s.active || s.busy || isBlocked()) return false;
+      if (getScrollY() > 0) return false;
+      if (!e || !e.touches || e.touches.length !== 1) return false;
+      var target = e.target;
+      if (target && target.closest && target.closest('input, textarea, select, [contenteditable]')) return false;
+      s.active = true; s.startY = e.touches[0].clientY; s.dist = 0; s.ready = false;
+      return true;
+    }
+    function move(e){
+      if (!s.active) return false;
+      if (isBlocked()){ collapse(); return false; }
+      if (!e || !e.touches || !e.touches.length) return false;
+      var dy = e.touches[0].clientY - s.startY;
+      if (dy <= 0){ s.active = false; s.dist = 0; s.ready = false; paint(); return false; }
+      if (getScrollY() > 0){ collapse(); return false; }
+      s.dist = dy <= THRESHOLD ? dy : Math.min(MAX_PULL, THRESHOLD + (dy - THRESHOLD) * 0.45);
+      s.ready = s.dist >= THRESHOLD;
+      cls('dragging', true); cls('busy', false); cls('ready', s.ready);
+      ico(s.ready ? '↻' : '↓');
+      txt(s.ready ? '놓으면 새로고침' : '당겨서 새로고침');
+      paint();
+      return true;
+    }
+    function run(){
+      if (s.busy){ collapse(); return Promise.resolve(false); }
+      s.busy = true;
+      cls('dragging', false); cls('ready', false); cls('busy', true);
+      ico('↻'); txt('새로고침 중…');
+      s.dist = THRESHOLD; paint();
+      var p;
+      try { p = onRefresh(); } catch (err) { p = false; }
+      return Promise.resolve(p).catch(function(){ return false; }).then(function(ok){
+        s.busy = false; cls('busy', false);
+        ico(ok === false ? '!' : '✓');
+        txt(ok === false ? '새로고침 실패' : '새로고침 완료');
+        s.dist = THRESHOLD; paint();
+        clearTimeout(s.timer);
+        s.timer = setTimeout(collapse, settleMs);
+        return ok;
+      });
+    }
+    function end(){
+      if (!s.active) return false;
+      s.active = false;
+      if (!s.ready){ collapse(); return false; }
+      s.ready = false; run(); return true;
+    }
+    return {
+      start: start, move: move, end: end,
+      trigger: function(){ if (s.busy) return Promise.resolve(false); return run(); },
+      cancel: function(){ if (s.active || s.dist > 0) collapse(); }
+    };
+  }
+  global.createPullToRefresh = createPull;
+})(typeof window !== 'undefined' ? window : this);
+
+var PULL = null;
+function bindPull(){
+  if (PULL || !window.createPullToRefresh) return;
+  PULL = window.createPullToRefresh({
+    el: $('pullRefresh'),
+    textEl: $('pullText'),
+    iconEl: $('pullIco'),
+    isBlocked: function(){
+      return $('lockScreen').classList.contains('show')
+        || $('backdrop').classList.contains('show')
+        || $('lightbox').classList.contains('show')
+        || $('userPick').classList.contains('show');
+    },
+    getScrollY: function(){ return window.pageYOffset || document.documentElement.scrollTop || 0; },
+    onRefresh: manualRefresh
+  });
+  document.addEventListener('touchstart', function(e){ PULL.start(e); }, { passive: true });
+  document.addEventListener('touchmove', function(e){ if (PULL.move(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchend', function(){ PULL.end(); }, { passive: true });
+  document.addEventListener('touchcancel', function(){ PULL.cancel(); }, { passive: true });
+}
+
+/* ---------------------------------------------------------------- 잠금·이름 고르기 연결 */
+$('lockBtn').addEventListener('click', function(){ unlock($('lockPin').value); });
+$('lockPin').addEventListener('keydown', function(e){
+  if (e.key === 'Enter'){ e.preventDefault(); unlock($('lockPin').value); }
+});
+$('lockLocal').addEventListener('click', function(){
+  SYNC.localOnly = true;
+  SYNC.ready = false;
+  hideLock();
+  renderSync();
+  toast('이 기기에 있는 것만 보여 줍니다', 2200);
+});
+$('userPick').addEventListener('click', function(e){
+  var b = e.target.closest('[data-user]');
+  if (b){ chooseUser(b.getAttribute('data-user')); return; }
+  if (e.target === $('userPick')) closeUserPick();
+});
+$('userPickClose').addEventListener('click', closeUserPick);
 
 /* ---------------------------------------------------------------- 이벤트 */
 document.addEventListener('click', function(e){
@@ -2214,6 +3112,9 @@ document.addEventListener('click', function(e){
     else if (act === 'backup'){ backupJson(false); closeSheet(); }
     else if (act === 'backupall'){ backupJson(true); closeSheet(); }
     else if (act === 'addphoto'){ openPhotoAdd(); }
+    else if (act === 'userpick'){ closeSheet(); openUserPick(); }
+    else if (act === 'syncnow'){ closeSheet(); manualRefresh(); }
+    else if (act === 'lock'){ closeSheet(); lockNow(); }
     return;
   }
 });
@@ -2234,7 +3135,18 @@ document.addEventListener('keydown', function(e){
 });
 
 /* ---------------------------------------------------------------- 시작 */
-renderAll();
+function bootSync(){
+  if (!SYNC.on){
+    renderAll();
+    return;
+  }
+  renderAll();            // 이 기기에 있던 화면을 먼저 보여 준다
+  bindPull();
+  var pin = storedPin();
+  if (pin) unlock(pin, true);
+  else showLock('');
+}
+bootSync();
 
 // 홈화면 앱(PWA)으로 배포했을 때만 서비스 워커를 붙인다. (앱 안 미니앱 화면에서는 조용히 넘어간다)
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator &&
