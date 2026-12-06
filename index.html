@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-16">
+<meta name="app-build" content="20261206-17">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -336,6 +336,8 @@
   .f textarea{resize:vertical;min-height:58px;line-height:1.45;}
   /* 경비 「내용」 — 두 줄 고정(엔터는 한 번까지). 스크롤 없이 두 줄이 다 보이게 높이를 맞춘다. */
   .f textarea.two{resize:none;height:71px;min-height:71px;overflow:hidden;white-space:pre-wrap;}
+  /* 복사할 글 — 클립보드가 막힌 화면에서 길게 눌러 복사하는 칸 */
+  .f textarea.plain{resize:none;height:auto;min-height:220px;white-space:pre;overflow:auto;font-size:13px;line-height:1.6;-webkit-user-select:text;user-select:text;}
   .f input[type="checkbox"]{
     appearance:auto;-webkit-appearance:auto;width:20px;height:20px;padding:0;
     border:0;background:transparent;accent-color:var(--accent);flex:0 0 auto;
@@ -1932,12 +1934,24 @@ function copyByTextarea(text){
 }
 
 var copyPlanTimer = null;
+/* 클립보드가 막힌 화면(앱 안 미니앱 등)에서는 글을 그대로 펼쳐 보여 주고 길게 눌러 복사하게 한다. */
+function showCopyText(text){
+  var body = '<label class="f"><span>아래 글을 길게 눌러 전체 선택 → 복사하세요</span>'
+    + '<textarea id="copyText" class="plain" rows="12" readonly>' + esc(text) + '</textarea></label>'
+    + '<div class="actions"><button class="btn wfull" type="button" data-close>닫기</button></div>';
+  openSheet('일정 복사', '카톡에 붙여넣을 글', body, function(){
+    var ta = $('copyText');
+    if (!ta) return;
+    try { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+  });
+}
+
 function copyPlanList(btn){
   var t = trip();
   if (!t || !(t.plans || []).length){ toast('복사할 일정이 없습니다'); return; }
   var text = planCopyText(t);
   copyToClipboard(text).then(function(ok){
-    if (!ok){ toast('복사하지 못했습니다 · 화면을 길게 눌러 복사해 주세요', 3000); return; }
+    if (!ok){ toast('복사하지 못했습니다 · 글을 길게 눌러 복사해 주세요', 3000); showCopyText(text); return; }
     toast('일정을 복사했습니다 · 카톡에 붙여넣으세요', 2800);
     if (!btn) return;
     btn.textContent = '복사됨 ✓';
