@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-10">
+<meta name="app-build" content="20261206-11">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -236,14 +236,23 @@
 
   /* ---------- 일정 ---------- */
   .dayblk{margin:0 0 12px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
-  .dhead{display:flex;align-items:baseline;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line2);}
+  .dhead{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line2);}
   .dhead b{
     font-size:12px;font-weight:800;color:var(--accent);background:var(--accent-bg);
     padding:2px 8px;border-radius:999px;letter-spacing:-.01em;flex:0 0 auto;
   }
   .dhead span{font-size:12px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
   .dhead em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;color:var(--faint);font-variant-numeric:tabular-nums;}
+  .dhead .dphoto{
+    flex:0 0 auto;appearance:none;cursor:pointer;margin-left:4px;font-family:inherit;
+    border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    font-size:11px;font-weight:800;letter-spacing:-.01em;padding:4px 9px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:3px;line-height:1.4;white-space:nowrap;
+  }
+  .dhead .dphoto:active{background:var(--panel2);color:var(--text);}
   .dhead.today span{color:var(--accent);}
+  /* 그 날짜 카드 맨 아래 — 그날 사진(경비·일정·직접 추가) 썸네일 */
+  .dayph{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;padding:10px 14px;border-top:1px dashed var(--line);}
 
   .plan{display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line2);}
   .plan:last-child{border-bottom:none;}
@@ -432,6 +441,8 @@
     font-variant-numeric:tabular-nums;
   }
   .pchips button.on{background:var(--text);border-color:var(--text);color:var(--bg);}
+  .pchips .dlall{margin-left:auto;white-space:nowrap;color:var(--text);}
+  .pchips .dlall[disabled]{opacity:.55;}
   .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px;padding:9px;}
   .pcard{
     position:relative;border-radius:12px;overflow:hidden;background:var(--panel2);
@@ -499,14 +510,6 @@
     max-width:56vw;font-family:inherit;line-height:1.3;
   }
   .online-info .who.mine{text-decoration:underline;text-underline-offset:2px;}
-  .byb{
-    flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:.02em;
-    color:var(--muted);background:var(--panel2);border:1px solid var(--line);
-    padding:1px 5px;border-radius:6px;align-self:center;line-height:1.5;
-  }
-  .plan .byb{margin-top:3px;}
-  .row .byb{margin-right:2px;}
-  .lb-by{color:#ffd166;font-weight:800;}
 
   /* ---------- 앱 안 탭에서 열었을 때 공유 버전 안내 (앱용 사본에만 들어 있다) ---------- */
   .sharelive{display:none;}
@@ -656,7 +659,8 @@
     <div class="lb-src" id="lbSrc"></div>
     <div class="lb-cap" id="lbCap"></div>
     <div class="lb-acts">
-      <button class="btn" id="lbStar" type="button">☆ 중요</button>
+      <button class="btn" id="lbSave" type="button">⬇ 저장</button>
+      <button class="btn" id="lbStar" type="button">☆ 즐겨찾기</button>
       <button class="btn" id="lbDel" type="button">삭제</button>
     </div>
   </div>
@@ -892,6 +896,31 @@ function dateNum(s){
   var d = parseISO(s); if (!d) return '';
   return (d.getMonth()+1) + '.' + d.getDate();
 }
+function pad2(n){ return ('0' + Number(n)).slice(-2); }
+/* 시각은 화면·저장 모두 'HH:mm' 글자 하나로 다룬다.
+   시트가 '23:30' 을 시각 값으로 바꿔 놓으면 서버가 'Sun Dec 31 1899 07:57:52 GMT+0827 (한국 표준시)'
+   같은 Date 문자열로 돌려준다. 그런 값도 원래 시각(HH:mm)으로 되살린다. */
+function timeHM(v){
+  if (v == null || v === '') return '';
+  if (Object.prototype.toString.call(v) === '[object Date]'){
+    if (isNaN(v.getTime())) return '';
+    /* 시트의 시각 셀은 1899-12-30 기준 · UTC 시/분이 입력한 시각이다 */
+    if (v.getUTCFullYear() < 1900) return pad2(v.getUTCHours()) + ':' + pad2(v.getUTCMinutes());
+    return pad2(v.getHours()) + ':' + pad2(v.getMinutes());
+  }
+  var s = String(v).trim();
+  if (!s) return '';
+  var g = s.match(/(\d{1,2}):(\d{2}):(\d{2})\s*GMT([+-])(\d{2})(\d{2})/);
+  if (g){
+    var mins = (+g[1]) * 60 + (+g[2]) - (g[4] === '-' ? -1 : 1) * ((+g[5]) * 60 + (+g[6]));
+    mins = ((mins % 1440) + 1440) % 1440;
+    return pad2(Math.floor(mins / 60)) + ':' + pad2(mins % 60);
+  }
+  s = s.replace(/^\d{4}[-./]\d{1,2}[-./]\d{1,2}[T ]/, '');   // '2027-01-25T23:30' → '23:30'
+  var m = s.match(/(\d{1,2}):(\d{2})/);
+  if (m && +m[1] < 24 && +m[2] < 60) return pad2(m[1]) + ':' + m[2];
+  return '';
+}
 function daysBetween(a, b){
   var x = parseISO(a), y = parseISO(b);
   if (!x || !y) return 0;
@@ -1016,6 +1045,7 @@ function normalize(d){
     t.plans.forEach(function(p){
       p.id = p.id || uid('p_');
       p.done = !!p.done;
+      p.time = timeHM(p.time);
       if (!p.date) p.date = t.start || today();
     });
     /* 사진 메타데이터 — 원본은 IndexedDB, 여기에는 목록만 둔다 */
@@ -1309,7 +1339,7 @@ function mountPhotoEditor(draft){
         return '<div class="pthumb">'
           + '<img ' + (d.isNew ? 'src="' + d.dataUrl + '"' : 'data-photo-src="' + esc(d.id) + '"')
           + ' alt="" data-lb="' + i + '">'
-          + '<button type="button" class="pstar' + (d.star ? ' on' : '') + '" data-phstar="' + i + '" aria-label="중요 표시">'
+          + '<button type="button" class="pstar' + (d.star ? ' on' : '') + '" data-phstar="' + i + '" aria-label="즐겨찾기">'
           + (d.star ? '★' : '☆') + '</button>'
           + '<button type="button" class="pdel" data-phdel="' + i + '" aria-label="사진 빼기">✕</button>'
           + '</div>';
@@ -1408,14 +1438,17 @@ function askConfirm(msg, okText){
     confirmResolve = resolve;
     $('confirmMsg').textContent = msg;
     $('confirmOk').textContent = okText || '확인';
+    if (!$('confirmBox').classList.contains('show')) navPushLayer('confirm');
     $('confirmBox').classList.add('show');
     $('confirmBox').setAttribute('aria-hidden','false');
   });
 }
-function answerConfirm(ok){
+function answerConfirm(ok, fromPop){
+  var wasOpen = $('confirmBox').classList.contains('show');
   $('confirmBox').classList.remove('show');
   $('confirmBox').setAttribute('aria-hidden','true');
   var r = confirmResolve; confirmResolve = null;
+  if (!fromPop && wasOpen) navPopLayer();
   if (r) r(ok);
 }
 $('confirmOk').addEventListener('click', function(){ answerConfirm(true); });
@@ -1611,7 +1644,6 @@ function expRow(e, t){
     + '<span class="catdot" style="background:' + c.c + '"></span>'
     + '<span class="main"><span class="t">' + esc(e.title) + '</span>'
     + '<span class="m">' + m.join(' · ') + '</span></span>'
-    + ((SYNC.on && e.by) ? '<span class="byb">' + esc(e.by) + '</span>' : '')
     + thumb
     + '<b class="amt">' + num(e.amount) + '<span style="font-size:11px;font-weight:700;color:var(--faint);margin-left:1px">원</span>'
     + sub + '</b>'
@@ -1683,15 +1715,20 @@ function renderPlans(){
 
   box.innerHTML = days.map(function(d){
     var items = (map[d] || []).slice().sort(function(a,b){
-      return String(a.time||'99:99').localeCompare(String(b.time||'99:99'));
+      return String(timeHM(a.time)||'99:99').localeCompare(String(timeHM(b.time)||'99:99'));
     });
     var idx = t.start ? daysBetween(t.start, d) + 1 : 0;
     var lab = idx >= 1 ? idx + '일차' : '여행 밖';
     var done = items.filter(function(p){ return p.done; }).length;
     var todayCls = d === today() ? ' today' : '';
+    /* 그날 사진 — 경비·일정에 붙은 사진과 사진 탭에서 그 날짜로 넣은 사진이 모두 여기 모인다 */
+    var dayPhs = (t.photos || []).filter(function(p){ return photoDate(t, p) === d; });
+    dayPhs.sort(function(a,b){ return (a.ts || 0) - (b.ts || 0); });
     var h = '<div class="dayblk"><div class="dhead' + todayCls + '">'
-      + '<b>' + lab + '</b><span>' + esc(dateLabel(d)) + '</span>'
-      + (items.length ? '<em>' + items.length + '개' + (done ? ' · ' + done + ' 완료' : '') + '</em>' : '')
+      + '<b>' + lab + '</b><span>' + esc(dateLabel(d)) + '</span><em>'
+      + (items.length ? items.length + '개' + (done ? ' · ' + done + ' 완료' : '') : '') + '</em>'
+      + '<button class="dphoto" type="button" data-act="dayphoto" data-date="' + esc(d) + '"'
+      + ' aria-label="' + esc(dateLabel(d)) + ' 사진 추가">📷 사진</button>'
       + '</div>';
     if (!items.length){
       h += '<div class="empty" style="padding:14px;font-size:12px;color:var(--faint)">일정 없음</div>';
@@ -1700,6 +1737,7 @@ function renderPlans(){
         var meta = [];
         if (p.place) meta.push('<span class="place">' + esc(p.place) + '</span>');
         if (p.memo) meta.push(esc(p.memo));
+        var tm = timeHM(p.time);
         var phs = photosOf(t, 'plan', p.id);
         var thumb = phs.length
           ? '<span class="rowthumb" data-photo="' + esc(phs[0].id) + '" role="button" aria-label="사진 보기">'
@@ -1707,16 +1745,23 @@ function renderPlans(){
             + '<i>📷' + (phs.length > 1 ? phs.length : '') + '</i></span>'
           : '';
         return '<div class="plan' + (p.done ? ' done' : '') + '">'
-          + '<span class="ptime' + (p.time ? '' : ' none') + '">' + (p.time ? esc(p.time) : '—') + '</span>'
+          + '<span class="ptime' + (tm ? '' : ' none') + '">' + (tm ? esc(tm) : '—') + '</span>'
           + '<div class="pbody" data-plan="' + esc(p.id) + '" role="button" tabindex="0">'
           + '<div class="ptitle">' + esc(p.title) + '</div>'
           + (meta.length ? '<div class="pmeta">' + meta.join(' · ') + '</div>' : '')
           + '</div>'
-          + ((SYNC.on && p.by) ? '<span class="byb">' + esc(p.by) + '</span>' : '')
           + thumb
           + '<button class="pchk' + (p.done ? ' on' : '') + '" type="button" data-toggle="' + esc(p.id) + '" aria-label="완료 표시">✓</button>'
           + '</div>';
       }).join('');
+    }
+    if (dayPhs.length){
+      h += '<div class="dayph">' + dayPhs.map(function(p){
+        return '<button class="pcard" type="button" data-photo="' + esc(p.id) + '" aria-label="사진 보기">'
+          + '<img data-photo-src="' + esc(p.id) + '" alt="">'
+          + (p.star ? '<span class="pst">★</span>' : '')
+          + '</button>';
+      }).join('') + '</div>';
     }
     h += '<button class="addrow" type="button" data-act="addplan" data-date="' + esc(d) + '">+ 이 날 일정 추가</button></div>';
     return h;
@@ -1728,12 +1773,13 @@ function renderPlans(){
 var LB = { opt: null };
 
 function showLightbox(opt){
+  if (!$('lightbox').classList.contains('show')) navPushLayer('lightbox');
   LB.opt = opt;
   $('lbDate').textContent = opt.dateText || '';
   $('lbSrc').textContent = opt.srcText || '';
   $('lbCap').textContent = opt.caption || '';
   var st = $('lbStar');
-  st.textContent = opt.star ? '★ 중요' : '☆ 중요';
+  st.textContent = opt.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
   st.classList.toggle('on', !!opt.star);
   st.classList.toggle('hide', !opt.onStar);
   $('lbDel').classList.toggle('hide', !opt.onDel);
@@ -1755,12 +1801,13 @@ function showLightbox(opt){
   $('lightbox').setAttribute('aria-hidden', 'false');
   document.body.classList.add('locked');
 }
-function hideLightbox(){
+function hideLightbox(fromPop){
   $('lightbox').classList.remove('show');
   $('lightbox').setAttribute('aria-hidden', 'true');
   $('lbImg').removeAttribute('src');
   LB.opt = null;
   if (!$('backdrop').classList.contains('show')) document.body.classList.remove('locked');
+  if (fromPop !== true) navPopLayer();
 }
 function openPhotoById(id){
   var t = trip();
@@ -1770,17 +1817,17 @@ function openPhotoById(id){
   showLightbox({
     id: id,
     dateText: dateLabel(photoDate(t, p)),
-    srcText: photoSource(t, p) + (p.by ? ' · ' + p.by : ''),
+    srcText: photoSource(t, p),
     caption: p.caption || '',
     star: !!p.star,
     onStar: function(){
       p.star = !p.star;
       save();
       var st = $('lbStar');
-      st.textContent = p.star ? '★ 중요' : '☆ 중요';
+      st.textContent = p.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
       st.classList.toggle('on', !!p.star);
       renderAll();
-      toast(p.star ? '중요 사진으로 표시했습니다' : '중요 표시를 해제했습니다');
+      toast(p.star ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 빼었습니다');
     },
     onDel: function(){
       askConfirm('이 사진을 삭제할까요?', '삭제').then(function(ok){
@@ -1812,7 +1859,7 @@ function openDraftPhoto(draft, i, repaint){
         d.star = !d.star;
         repaint();
         var st = $('lbStar');
-        st.textContent = d.star ? '★ 중요' : '☐ 중요';
+        st.textContent = d.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
         st.classList.toggle('on', !!d.star);
       },
       onDel: function(){
@@ -1851,7 +1898,9 @@ function renderPhotos(){
   var all = (t.photos || []).slice();
   var starred = all.filter(function(p){ return p.star; }).length;
   chips.innerHTML = '<button type="button" data-pfilter="all" class="' + (state.phFilter === 'all' ? 'on' : '') + '">전체 ' + all.length + '</button>'
-    + '<button type="button" data-pfilter="star" class="' + (state.phFilter === 'star' ? 'on' : '') + '">⭐ 중요 ' + starred + '</button>';
+    + '<button type="button" data-pfilter="star" class="' + (state.phFilter === 'star' ? 'on' : '') + '">⭐ 즐겨찾기 ' + starred + '</button>'
+    + '<button type="button" class="dlall" id="phDlAll"' + (DL.busy ? ' disabled' : '') + '>'
+    + (DL.busy ? '받는 중 ' + DL.done + '/' + DL.total : '⬇ 전체 받기') + '</button>';
   var list = state.phFilter === 'star' ? all.filter(function(p){ return p.star; }) : all;
   list.sort(function(a, b){
     var da = photoDate(t, a), db = photoDate(t, b);
@@ -1859,9 +1908,9 @@ function renderPhotos(){
   });
   cnt.textContent = list.length ? list.length + '장' : '';
   if (!list.length){
-    box.innerHTML = '<div class="empty"><b>' + (state.phFilter === 'star' ? '중요 사진이 없습니다' : '아직 사진이 없습니다') + '</b>'
+    box.innerHTML = '<div class="empty"><b>' + (state.phFilter === 'star' ? '즐겨찾기한 사진이 없습니다' : '아직 사진이 없습니다') + '</b>'
       + (state.phFilter === 'star'
-          ? '사진의 ☆를 눌러 티켓·바우처를 중요로 표시해 두면 여기서 한 번에 봅니다.'
+          ? '사진의 ☆를 눌러 티켓·바우처를 즐겨찾기로 표시해 두면 여기서 한 번에 봅니다.'
           : '경비·일정에 사진을 붙이거나 + 사진으로 바로 추가해 보세요.')
       + '<button class="btn primary" type="button" data-act="addphoto">+ 사진 추가</button></div>';
     return;
@@ -1888,7 +1937,92 @@ function renderPhotos(){
   hydratePhotos(box);
 }
 
-function openPhotoAdd(presetDate){
+/* ---------------------------------------------------------------- 사진 내려받기
+   드라이브 썸네일이 아니라 원본(uc?export=download&id=…)을 앵커로 차례로 눌러 저장한다.
+   여러 장을 한 번에 받을 때 브라우저가 한 번 더 물어보는 동작은 그대로 둔다. */
+var DL = { busy: false, total: 0, done: 0, sent: 0 };
+
+function photoDownloadUrl(p){
+  if (!p || !p.fileId) return '';
+  return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(p.fileId);
+}
+function photoFileName(t, p){
+  if (p && p.name) return p.name;
+  var d = p ? photoDate(t, p) : '';
+  return 'travel_' + (d || today()) + '_' + (p ? String(p.id).slice(-4) : 'photo') + '.jpg';
+}
+function clickDownload(url, name){
+  if (!url) return false;
+  try {
+    var a = document.createElement('a');
+    a.href = url;
+    if (name) a.setAttribute('download', name);
+    a.setAttribute('rel', 'noopener');
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ if (a.parentNode) a.parentNode.removeChild(a); }, 1500);
+    return true;
+  } catch (e) { return false; }
+}
+/* 한 장 — 서버 원본이 있으면 원본, 없으면 이 기기에 든 사본(dataURL)을 저장한다 */
+function savePhotoOne(t, p){
+  var url = photoDownloadUrl(p);
+  if (url) return clickDownload(url, photoFileName(t, p));
+  if (p && PHMEM[p.id]) return clickDownload(PHMEM[p.id], photoFileName(t, p));
+  if (!p) return false;
+  phGet(p.id).then(function(u){
+    if (u) clickDownload(u, photoFileName(t, p));
+    else toast('저장할 사진을 찾지 못했습니다');
+  });
+  return true;
+}
+function paintDlButton(){
+  var b = $('phDlAll');
+  if (!b) return;
+  if (DL.busy){
+    b.setAttribute('disabled', 'disabled');
+    b.textContent = '받는 중 ' + DL.done + '/' + DL.total;
+  } else {
+    b.removeAttribute('disabled');
+    b.textContent = '⬇ 전체 받기';
+  }
+}
+/* 사진 탭 「⬇ 전체 받기」 — 한 번 더 묻고, 「받기」를 눌렀을 때만 차례로 내려받는다 */
+function downloadAllPhotos(){
+  var t = trip();
+  if (!t || DL.busy) return;
+  var list = (t.photos || []).filter(function(p){ return state.phFilter === 'star' ? !!p.star : true; });
+  if (!list.length){ toast('받을 사진이 없습니다'); return; }
+  askConfirm('사진 ' + list.length + '장을 모두 받을까요?', '받기').then(function(ok){
+    if (!ok) return;
+    var i = 0, failed = 0;
+    DL.busy = true; DL.total = list.length; DL.done = 0; DL.sent = 0;
+    paintDlButton();
+    function step(){
+      if (i >= list.length){
+        DL.busy = false;
+        paintDlButton();
+        var msg = '사진 ' + DL.sent + '장을 받기 시작했습니다';
+        if (failed) msg += ' · ' + failed + '장은 받지 못했습니다';
+        toast(msg, 3200);
+        return;
+      }
+      var p = list[i++], okOne = false;
+      try {
+        var url = photoDownloadUrl(p);
+        okOne = url ? clickDownload(url, photoFileName(t, p)) : false;   // 파일id 없는 옛 사진은 건너뛴다
+      } catch (e) { okOne = false; }
+      if (okOne) DL.sent++; else failed++;
+      DL.done++;
+      paintDlButton();
+      setTimeout(step, 420);
+    }
+    step();
+  });
+}
+
+function openPhotoAdd(presetDate, sheetTitle){
   var t = trip();
   if (!t) return;
   var days = tripDays(t);
@@ -1910,12 +2044,12 @@ function openPhotoAdd(presetDate){
     + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
     + '<label style="display:flex;align-items:center;gap:9px;margin:8px 0 0">'
     + '<input type="checkbox" id="phStarAll" style="width:20px;height:20px;padding:0;accent-color:var(--accent)">'
-    + '<span style="font-size:13px;color:var(--text)">⭐ 중요 (티켓·바우처) 로 표시</span></label>'
+    + '<span style="font-size:13px;color:var(--text)">⭐ 즐겨찾기 (티켓·바우처) 로 표시</span></label>'
     + '</div>'
     + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
     + '<button class="btn primary" type="button" id="phSave">저장</button></div>';
 
-  openSheet('사진 추가', t.name, html, function(){
+  openSheet(sheetTitle || '사진 추가', t.name, html, function(){
     var ed = mountPhotoEditor(draft);
     $('phStarAll').addEventListener('change', function(){
       var on = this.checked;
@@ -1966,6 +2100,7 @@ function renderAll(){
 
 /* ---------------------------------------------------------------- 시트 */
 function openSheet(title, sub, bodyHTML, onMount){
+  if (!$('backdrop').classList.contains('show')) navPushLayer('sheet');
   $('sheetTitle').textContent = title;
   $('sheetSub').textContent = sub || '';
   $('sheetBody').innerHTML = bodyHTML;
@@ -1975,13 +2110,14 @@ function openSheet(title, sub, bodyHTML, onMount){
   $('sheetBody').scrollTop = 0;
   if (onMount) onMount();
 }
-function closeSheet(){
+function closeSheet(fromPop){
   $('backdrop').classList.remove('show');
   $('backdrop').setAttribute('aria-hidden','true');
   document.body.classList.remove('locked');
   state.editing = null;
+  if (fromPop !== true) navPopLayer();
 }
-$('sheetClose').addEventListener('click', closeSheet);
+$('sheetClose').addEventListener('click', function(){ closeSheet(); });
 $('backdrop').addEventListener('click', function(e){ if (e.target === $('backdrop')) closeSheet(); });
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
@@ -2717,16 +2853,18 @@ function markPick(){
 function openUserPick(){
   if (!SYNC.on) return;
   markPick();
+  if (!$('userPick').classList.contains('show')) navPushLayer('pick');
   $('userPick').classList.add('show');
   $('userPick').setAttribute('aria-hidden', 'false');
   document.body.classList.add('locked');
 }
-function closeUserPick(){
+function closeUserPick(fromPop){
   $('userPick').classList.remove('show');
   $('userPick').setAttribute('aria-hidden', 'true');
   if (!$('backdrop').classList.contains('show') && !$('lockScreen').classList.contains('show')){
     document.body.classList.remove('locked');
   }
+  if (fromPop !== true) navPopLayer();
 }
 function chooseUser(u){
   var v = saveUser(u);
@@ -3167,7 +3305,7 @@ $('userPick').addEventListener('click', function(e){
   if (b){ chooseUser(b.getAttribute('data-user')); return; }
   if (e.target === $('userPick')) closeUserPick();
 });
-$('userPickClose').addEventListener('click', closeUserPick);
+$('userPickClose').addEventListener('click', function(){ closeUserPick(); });
 
 /* ---------------------------------------------------------------- 이벤트 */
 document.addEventListener('click', function(e){
@@ -3181,10 +3319,14 @@ document.addEventListener('click', function(e){
   el = e.target.closest('[data-photo]');
   if (el){ openPhotoById(el.getAttribute('data-photo')); return; }
 
+  el = e.target.closest('#phDlAll');
+  if (el){ downloadAllPhotos(); return; }
+
   el = e.target.closest('[data-pfilter]');
   if (el){
     state.phFilter = el.getAttribute('data-pfilter') === 'star' ? 'star' : 'all';
     renderPhotos();
+    navPushView();
     return;
   }
 
@@ -3193,6 +3335,7 @@ document.addEventListener('click', function(e){
     state.tab = el.getAttribute('data-tab');
     state.cat = null;
     renderAll();
+    navPushView();
     window.scrollTo(0, 0);
     return;
   }
@@ -3202,6 +3345,7 @@ document.addEventListener('click', function(e){
     D.current = el.getAttribute('data-trip');
     state.cat = null;
     save(); renderAll();
+    navPushView();
     return;
   }
 
@@ -3210,6 +3354,7 @@ document.addEventListener('click', function(e){
     var k = el.getAttribute('data-cat');
     state.cat = (state.cat === k) ? null : k;
     renderCats(); renderFilterLine(); renderExpenses();
+    navPushView();
     return;
   }
 
@@ -3243,7 +3388,13 @@ document.addEventListener('click', function(e){
     if (act === 'newtrip'){ openTrip(null, true); }
     else if (act === 'edittrip'){ var tt = trip(); if (tt) openTrip(tt, false); }
     else if (act === 'addplan'){ openPlan(null, el.getAttribute('data-date') || undefined); }
-    else if (act === 'clearfilter'){ state.cat = null; renderCats(); renderFilterLine(); renderExpenses(); }
+    else if (act === 'dayphoto'){
+      var dd = el.getAttribute('data-date') || undefined;
+      var ttd = trip();
+      var didx = (ttd && ttd.start && dd) ? daysBetween(ttd.start, dd) + 1 : 0;
+      openPhotoAdd(dd, (didx >= 1 ? didx + '일차 · ' : '') + (dd ? dateLabel(dd) : '') + ' 사진');
+    }
+    else if (act === 'clearfilter'){ state.cat = null; renderCats(); renderFilterLine(); renderExpenses(); navPushView(); }
     else if (act === 'csv'){ exportCsv(); closeSheet(); }
     else if (act === 'backup'){ backupJson(false); closeSheet(); }
     else if (act === 'backupall'){ backupJson(true); closeSheet(); }
@@ -3259,7 +3410,17 @@ $('btnMore').addEventListener('click', openMenu);
 $('btnAddExp').addEventListener('click', function(){ openExpense(null); });
 $('btnAddPlan').addEventListener('click', function(){ openPlan(null); });
 $('btnAddPhoto').addEventListener('click', function(){ openPhotoAdd(); });
-$('lbClose').addEventListener('click', hideLightbox);
+$('lbClose').addEventListener('click', function(){ hideLightbox(); });
+$('lbSave').addEventListener('click', function(){
+  var o = LB.opt;
+  if (!o) return;
+  var t = trip();
+  var p = (t && o.id) ? photoById(t, o.id) : null;
+  var ok = false;
+  if (p) ok = savePhotoOne(t, p);
+  else if (o.dataUrl) ok = clickDownload(o.dataUrl, 'travel_' + today() + '.jpg');
+  toast(ok ? '사진을 저장합니다' : '저장할 사진을 찾지 못했습니다');
+});
 $('lbStar').addEventListener('click', function(){ if (LB.opt && LB.opt.onStar) LB.opt.onStar(); });
 $('lbDel').addEventListener('click', function(){ if (LB.opt && LB.opt.onDel) LB.opt.onDel(); });
 
@@ -3269,6 +3430,87 @@ document.addEventListener('keydown', function(e){
   var el = document.activeElement;
   if (el && el.hasAttribute && el.hasAttribute('data-plan')){ e.preventDefault(); el.click(); }
 });
+
+/* ---------------------------------------------------------------- 뒤로가기(안드로이드)
+   수금앱과 같은 방식 — 히스토리에 root·guard 두 칸을 깔고, 시트·확대 보기·확인창을 열 때
+   한 칸씩 쌓는다. 뒤로가기는 쌓인 것부터 하나씩 닫고, 탭·여행·분류·사진 필터를 바꾸는 것도
+   한 칸이라 이전 화면으로 돌아간다. 맨 위 화면에서 뒤로가기를 누르면 2초 안내만 띄우고,
+   그 안에 또 누르면 히스토리를 그대로 통과해 앱이 종료된다. */
+var NAV = { skip: 0, armed: false, timer: null };
+
+function navOK(){ return typeof history !== 'undefined' && history && history.pushState; }
+function navSnap(){
+  return { tab: state.tab, cat: state.cat || null, cur: D.current || null, pf: state.phFilter || 'all' };
+}
+function navTop(){
+  try { return (history.state || {}); } catch (e) { return {}; }
+}
+/* 탭·여행·분류·사진 필터가 바뀌면 화면 상태 한 칸을 쌓는다 (같은 상태면 쌓지 않는다) */
+function navPushView(){
+  if (!navOK()) return;
+  var s = navTop(), v = navSnap();
+  if (s.v && s.v.tab === v.tab && (s.v.cat || null) === v.cat
+      && s.v.cur === v.cur && (s.v.pf || 'all') === v.pf) return;
+  try { history.pushState({ travel: 'view', v: v }, ''); } catch (e) {}
+}
+function navPushLayer(kind){
+  if (!navOK()) return;
+  try { history.pushState({ travel: 'layer', layer: kind, v: navSnap() }, ''); } catch (e) {}
+}
+/* 화면에서 직접 닫을 때 우리가 쌓은 한 칸을 걷는다 — popstate 는 skip 으로 건낸다 */
+function navPopLayer(){
+  if (!navOK()) return false;
+  if (navTop().travel !== 'layer') return false;
+  NAV.skip++;
+  try { history.back(); } catch (e) { NAV.skip--; return false; }
+  return true;
+}
+function navEnsureGuard(){
+  if (!navOK()) return;
+  if (navTop().travel !== 'root') return;
+  try { history.pushState({ travel: 'guard', v: navSnap() }, ''); } catch (e) {}
+}
+function navArm(){
+  NAV.armed = true;
+  clearTimeout(NAV.timer);
+  toast('한 번 더 누르면 종료됩니다', 2000);
+  NAV.timer = setTimeout(function(){
+    NAV.armed = false; NAV.timer = null;
+    navEnsureGuard();
+  }, 2100);
+}
+function navApply(v){
+  if (!v) return false;
+  var changed = (v.tab !== state.tab) || ((v.cat || null) !== (state.cat || null))
+    || (!!v.cur && v.cur !== D.current) || ((v.pf || 'all') !== (state.phFilter || 'all'));
+  if (!changed) return false;
+  state.tab = v.tab || 'exp';
+  state.cat = v.cat || null;
+  state.phFilter = v.pf || 'all';
+  if (v.cur) for (var i = 0; i < D.trips.length; i++) if (D.trips[i].id === v.cur) D.current = v.cur;
+  renderAll();
+  try { window.scrollTo(0, 0); } catch (e) {}
+  return true;
+}
+function onPop(e){
+  if (NAV.skip > 0){ NAV.skip--; return; }
+  if ($('confirmBox').classList.contains('show')){ answerConfirm(false, true); return; }
+  if ($('lightbox').classList.contains('show')){ hideLightbox(true); return; }
+  if ($('userPick').classList.contains('show')){ closeUserPick(true); return; }
+  if ($('backdrop').classList.contains('show')){ closeSheet(true); return; }
+  if (NAV.armed){ NAV.armed = false; clearTimeout(NAV.timer); NAV.timer = null; return; }
+  var st = (e && e.state) || {};
+  if (navApply(st.v)) return;
+  navArm();
+}
+function navInit(){
+  if (!navOK()) return;
+  try {
+    history.replaceState({ travel: 'root', v: navSnap() }, '');
+    history.pushState({ travel: 'guard', v: navSnap() }, '');
+  } catch (e) {}
+  try { window.addEventListener('popstate', onPop); } catch (e) {}
+}
 
 /* ---------------------------------------------------------------- 시작 */
 function bootSync(){
@@ -3282,6 +3524,7 @@ function bootSync(){
   if (pin) unlock(pin, true);
   else showLock('');
 }
+navInit();
 bootSync();
 
 // 홈화면 앱(PWA)으로 배포했을 때만 서비스 워커를 붙인다. (앱 안 미니앱 화면에서는 조용히 넘어간다)
