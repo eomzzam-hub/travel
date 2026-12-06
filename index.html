@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-20">
+<meta name="app-build" content="20261206-21">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -427,14 +427,14 @@
   .pthumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--panel2);border:1px solid var(--line);}
   .pthumb img{width:100%;height:100%;object-fit:cover;display:block;}
   .pthumb .pstar{
-    position:absolute;top:3px;right:3px;width:23px;height:23px;border-radius:50%;border:0;
-    background:rgba(8,10,14,.55);color:#fff;font-size:11px;line-height:1;cursor:pointer;
+    position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:0;
+    background:rgba(8,10,14,.6);color:#fff;font-size:14px;line-height:1;cursor:pointer;
     display:flex;align-items:center;justify-content:center;padding:0;
   }
   .pthumb .pstar.on{background:#f5a524;color:#1a1206;}
   .pthumb .pdel{
-    position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;border:0;
-    background:rgba(8,10,14,.55);color:#fff;font-size:11px;line-height:1;cursor:pointer;padding:0;
+    position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;border:0;
+    background:rgba(8,10,14,.6);color:#fff;font-size:12px;line-height:1;cursor:pointer;padding:0;
   }
   .btn.padd{width:100%;justify-content:center;border-style:dashed;color:var(--muted);}
   .rowthumb{
@@ -1212,6 +1212,14 @@ function trip(){
   if (!t && D.trips.length){ t = D.trips[0]; D.current = t.id; }
   return t;
 }
+/* 저장·삭제 직전에 쓰는 여행.
+   시트·크게 보기를 열어 둔 사이 서버 새로고침(adopt)이 오면 D 가 통째로 새 객체로 바뀌어,
+   열 때 잡아 둔 여행 객체(t)는 화면에서 떨어져 나간다. 그 t 에 저장하면 화면(D)에는 아무것도
+   남지 않아 「저장했는데 사라진다」가 되므로, 지금 D 에서 같은 id 의 여행을 다시 찾아 쓴다. */
+function liveTrip(id){
+  for (var i = 0; i < D.trips.length; i++) if (id && D.trips[i].id === id) return D.trips[i];
+  return trip();
+}
 function findExp(t, id){ for (var i=0;i<t.expenses.length;i++) if (t.expenses[i].id===id) return t.expenses[i]; return null; }
 function findPlan(t, id){ for (var i=0;i<t.plans.length;i++) if (t.plans[i].id===id) return t.plans[i]; return null; }
 
@@ -1441,7 +1449,12 @@ function mountPhotoEditor(draft){
     var s = e.target.closest('[data-phstar]');
     if (s){
       var i = Number(s.getAttribute('data-phstar'));
-      if (draft.list[i]) draft.list[i].star = !draft.list[i].star;
+      if (draft.list[i]){
+        draft.list[i].star = !draft.list[i].star;
+        toast(draft.list[i].star
+          ? '⭐ 즐겨찾기로 표시했습니다 · 저장하면 사진 탭 ⭐ 즐겨찾기에 모입니다'
+          : '즐겨찾기에서 뺐습니다', 2200);
+      }
       paint(); return;
     }
     var x = e.target.closest('[data-phdel]');
@@ -2079,34 +2092,54 @@ function lbStep(delta){
   LB.go(i, LB.n);
 }
 
-/* 여행의 사진 한 장 크게 보기 (그 여행 사진 전체를 넘겨 볼 수 있다) */
+/* 여행의 사진 한 장 크게 보기 (그 여행 사진 전체를 넘겨 볼 수 있다)
+   보는 사이 서버 새로고침이 와서 D 가 새 객체가 되어도, 별·삭제는 그 순간의 D 에서
+   같은 사진을 다시 찾아 적용한다(열 때 잡은 객체에만 쓰면 화면·서버에서 사라진다). */
 function showTripPhoto(t, list, i){
-  var p = list[i];
-  if (!p) return;
+  var pick = list[i];
+  if (!pick) return;
+  var ids = list.map(function(x){ return x.id; });
+  var tt = trip() || t;
+  var p = photoById(tt, pick.id) || pick;
   var view = isViewer();
   var opt = {
     id: p.id,
-    dateText: dateLabel(photoDate(t, p)),
-    srcText: photoSource(t, p),
+    dateText: dateLabel(photoDate(tt, p)),
+    srcText: photoSource(tt, p),
     caption: p.caption || '',
     star: !!p.star,
     i: i, n: list.length,
-    go: function(k){ showTripPhoto(t, list, k); }
+    go: function(k){
+      var cur = trip() || tt;
+      var want = ids[k] || '';
+      var live = [];
+      ids.forEach(function(id){ var x = photoById(cur, id); if (x) live.push(x); });
+      if (!live.length) return;
+      var at = -1;
+      for (var j = 0; j < live.length; j++) if (live[j].id === want) at = j;
+      if (at < 0) for (var j2 = 0; j2 < live.length; j2++) if (live[j2].id === p.id) at = j2;
+      showTripPhoto(cur, live, at >= 0 ? at : 0);
+    }
   };
   if (!view){
     opt.onStar = function(){
-      p.star = !p.star;
+      var cur = trip() || tt;
+      var q = photoById(cur, p.id);
+      if (!q){ hideLightbox(); renderAll(); toast('사진을 찾지 못했습니다'); return; }
+      q.star = !q.star;
       save();
       var st = $('lbStar');
-      st.textContent = p.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
-      st.classList.toggle('on', !!p.star);
+      st.textContent = q.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+      st.classList.toggle('on', !!q.star);
       renderAll();
-      toast(p.star ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 빼었습니다');
+      toast(q.star ? '⭐ 즐겨찾기에 넣었습니다 · 사진 탭에서 모아 봅니다' : '즐겨찾기에서 빼었습니다');
     };
     opt.onDel = function(){
       askConfirm('이 사진을 삭제할까요?', '삭제').then(function(ok){
         if (!ok) return;
-        dropPhotos(t, [p.id]);
+        var cur = trip() || tt;
+        var q = photoById(cur, p.id);
+        dropPhotos(cur, [q ? q.id : p.id]);
         save();
         renderAll();
         hideLightbox();
@@ -2138,6 +2171,9 @@ function openDraftPhoto(draft, i, repaint){
     var st = $('lbStar');
     st.textContent = d.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
     st.classList.toggle('on', !!d.star);
+    toast(d.star
+      ? '⭐ 즐겨찾기로 표시했습니다 · 저장하면 사진 탭 ⭐ 즐겨찾기에 모입니다'
+      : '즐겨찾기에서 뺐습니다', 2200);
   }
   function delOn(){
     if (d.isNew || !d.id){ draft.list.splice(draft.list.indexOf(d), 1); }
@@ -2350,15 +2386,18 @@ function openPhotoAdd(presetDate, sheetTitle){
       var date = $('phDate').value || today();
       var cap = $('phCap').value.trim();
       var n = draft.list.length;
+      var lt = liveTrip(t.id) || t;      /* 열어 둔 사이 새로고침이 왔어도 지금 화면에 붙인다 */
+      var nStar = 0;
       draft.list.forEach(function(d){
         var id = uid('ph_');
-        addPhotoRecord(t, {
+        addPhotoRecord(lt, {
           id: id, ts: d.ts || Date.now(), src: 'photo', refId: '', date: date,
           caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0, by: storedUser() || ''
         }, d.dataUrl);
+        if (d.star) nStar++;
       });
       save(); closeSheet(); renderAll();
-      toast(n + '장 추가했습니다');
+      toast(n + '장 추가했습니다' + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
     });
   });
 }
@@ -2699,16 +2738,20 @@ function openExpense(exp, presetDate){
         memo: $('fxMemo').value.trim()
       };
       if (storedUser()) payload.by = storedUser();
-      payload.photoIds = applyPhotoDraft(t, 'exp', payload.id, payload.date, draft);
+      /* 열어 둔 사이 새로고침이 왔을 수 있으니 지금 화면의 여행에 저장한다 */
+      var lt = liveTrip(t.id) || t;
+      payload.photoIds = applyPhotoDraft(lt, 'exp', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
-        for (var i = 0; i < t.expenses.length; i++) if (t.expenses[i].id === payload.id) idx = i;
-        if (idx >= 0) t.expenses[idx] = payload; else t.expenses.push(payload);
+        for (var i = 0; i < lt.expenses.length; i++) if (lt.expenses[i].id === payload.id) idx = i;
+        if (idx >= 0) lt.expenses[idx] = payload; else lt.expenses.push(payload);
       } else {
-        t.expenses.push(payload);
+        lt.expenses.push(payload);
       }
+      var nStar = photosOf(lt, 'exp', payload.id).filter(function(p){ return p.star; }).length;
       save(); closeSheet(); renderAll();
-      toast(isEdit ? '경비를 수정했습니다' : '경비를 추가했습니다');
+      toast((isEdit ? '경비를 수정했습니다' : '경비를 추가했습니다')
+        + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
     });
 
     if (isEdit){
@@ -2716,8 +2759,9 @@ function openExpense(exp, presetDate){
         var nm = oneLine($('fxTitle').value);
         askConfirm((nm ? '「' + nm + '」 경비를' : '이 경비를') + ' 삭제할까요?', '삭제').then(function(ok){
           if (!ok) return;
-          dropRefPhotos(t, 'exp', m.id);
-          t.expenses = t.expenses.filter(function(x){ return x.id !== m.id; });
+          var lt = liveTrip(t.id) || t;
+          dropRefPhotos(lt, 'exp', m.id);
+          lt.expenses = lt.expenses.filter(function(x){ return x.id !== m.id; });
           save(); closeSheet(); renderAll();
           toast('경비를 삭제했습니다');
         });
@@ -2785,24 +2829,29 @@ function openPlan(plan, presetDate){
         done: $('fpDone').checked
       };
       if (storedUser()) payload.by = storedUser();
-      payload.photoIds = applyPhotoDraft(t, 'plan', payload.id, payload.date, draft);
+      /* 열어 둔 사이 새로고침이 왔을 수 있으니 지금 화면의 여행에 저장한다 */
+      var lt = liveTrip(t.id) || t;
+      payload.photoIds = applyPhotoDraft(lt, 'plan', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
-        for (var i = 0; i < t.plans.length; i++) if (t.plans[i].id === payload.id) idx = i;
-        if (idx >= 0) t.plans[idx] = payload; else t.plans.push(payload);
+        for (var i = 0; i < lt.plans.length; i++) if (lt.plans[i].id === payload.id) idx = i;
+        if (idx >= 0) lt.plans[idx] = payload; else lt.plans.push(payload);
       } else {
-        t.plans.push(payload);
+        lt.plans.push(payload);
       }
+      var nStar = photosOf(lt, 'plan', payload.id).filter(function(p){ return p.star; }).length;
       save(); closeSheet(); renderAll();
-      toast(isEdit ? '일정을 수정했습니다' : '일정을 추가했습니다');
+      toast((isEdit ? '일정을 수정했습니다' : '일정을 추가했습니다')
+        + (nStar ? ' · ⭐ ' + nStar + '장 즐겨찾기' : ''));
     });
     if (isEdit){
       $('fpDel').addEventListener('click', function(){
         var nm = $('fpTitle').value.trim();
         askConfirm((nm ? '「' + nm + '」 일정을' : '이 일정을') + ' 삭제할까요?', '삭제').then(function(ok){
           if (!ok) return;
-          dropRefPhotos(t, 'plan', m.id);
-          t.plans = t.plans.filter(function(x){ return x.id !== m.id; });
+          var lt = liveTrip(t.id) || t;
+          dropRefPhotos(lt, 'plan', m.id);
+          lt.plans = lt.plans.filter(function(x){ return x.id !== m.id; });
           save(); closeSheet(); renderAll();
           toast('일정을 삭제했습니다');
         });
