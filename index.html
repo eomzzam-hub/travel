@@ -721,7 +721,8 @@ var KEY = 'travel.data.v1';
 /* ---------------------------------------------------------------- 서버 연결
    Apps Script 를 배포하고 받은 웹 앱 주소(…/exec)를 아래 한 줄에 넣으면 공유 모드가 켜진다.
    비워 두면 지금처럼 이 기기에만 저장한다. */
-var API_URL = (typeof window !== 'undefined' && window.TRAVEL_API_URL) || '';
+var API_URL = '';                                   // ← 배포받은 웹 앱 주소(…/exec)를 여기에 넣는다
+if (typeof window !== 'undefined' && window.TRAVEL_API_URL) API_URL = window.TRAVEL_API_URL;   // 시험용
 
 var USERS = ['ZAM', 'HONG', 'RYAN'];   // Code.gs 의 USERS 와 같아야 한다
 var PIN_KEY = 'travel.pin';
