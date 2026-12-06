@@ -527,7 +527,7 @@
     width:100%;font-family:inherit;font-size:22px;letter-spacing:.28em;text-align:center;
     font-weight:800;color:var(--text);background:var(--panel);
     border:1px solid var(--line);border-radius:13px;padding:14px 12px;
-    -webkit-text-security:disc;font-variant-numeric:tabular-nums;
+    font-variant-numeric:tabular-nums;
   }
   .lockbox input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(179,20,44,.14);}
   .lockbox .lk-btn{margin-top:10px;width:100%;justify-content:center;padding:14px 10px;font-size:15px;border-radius:13px;}
@@ -678,7 +678,7 @@
     <img class="lk-logo" src="icon-192.png" alt="" width="62" height="62">
     <h2>travel</h2>
     <p>함께 쓰는 여행 경비·일정<br>비밀번호를 입력하면 모두의 기록을 불러옵니다</p>
-    <input type="text" id="lockPin" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="비밀번호" aria-label="비밀번호">
+    <input type="password" id="lockPin" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="비밀번호" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="비밀번호">
     <button class="btn primary lk-btn" type="button" id="lockBtn">열기</button>
     <div class="lk-msg" id="lockMsg"></div>
     <button class="lk-alt" type="button" id="lockLocal">이 기기에 있는 것만 보기</button>
@@ -860,6 +860,7 @@ function tripDays(t){
 function defaults(){
   return {
     v: 1,
+    seed: true,          /* 기본으로 들어 있는 예시 기록 — 이 기기 것만 올릴지 물을 때 빼고 센다 */
     current: 't_nhatrang',
     trips: [{
       id: 't_nhatrang',
@@ -1003,6 +1004,7 @@ var SYNC = {
 };
 
 function save(){
+  D.seed = false;        /* 사람이 손댄 기록 — 이제 이 기기 것만 올릴지 물을 때 센다 */
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
   catch (e) { toast('저장하지 못했습니다 · 저장 공간을 확인해 주세요'); }
   markDirty();
@@ -2628,6 +2630,7 @@ function backupLocal(){
 
 /* 이 기기에만 있는 기록을 찾아 서버 자료에 더한다. 서버 기록은 건드리지 않는다. */
 function localExtra(server){
+  if (D.seed) return null;     // 아직 아무것도 안 고친 기본 기록 — 올릴 것이 없다
   var data = clone(server);
   var byId = {};
   data.trips.forEach(function(t){ byId[t.id] = t; });
