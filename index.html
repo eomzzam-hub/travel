@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-9">
+<meta name="app-build" content="20261206-10">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -736,11 +736,13 @@ var DEFAULT_FX = 18000;       // 옛 저장 호환: 18,000동 = 1,000원
 var DEFAULT_FX_USD = 1420;    // 1달러 = 1,420원
 var DEFAULT_FX_PHP = 24.5;    // 1페소 = 24.5원
 var DEFAULT_LOCAL = 'VND';    // 새 여행의 현지 통화 기본값
+var VND_MULT = 100000;        // 동은 10만동을 한 묶음으로 본다
+var VND_OLD_CUT = 1000;       // 이보다 작은 동 환율은 옛 '1,000동 기준' 값으로 보고 100배 한다
 
 /* 현지 통화 — 여행마다 하나만 고른다. fxLocal 은 '기준 묶음(mult)'이 몇 원인지.
-   동은 1,000동 = 55.6원 처럼 1,000개를 한 묶음으로 본다. */
+   동은 10만동 = 5,560원 처럼 10만개를 한 묶음으로 보고, 화면에는 '10만동' 글자로 쓴다. */
 var LOCAL = {
-  VND: { label:'동',       unit:'동',       sym:'₫',   mult:1000, def:55.6, dec:0, country:'베트남' },
+  VND: { label:'동',       unit:'동',       sym:'₫',   mult:VND_MULT, def:5560, dec:0, country:'베트남', q:'10만동' },
   JPY: { label:'엔',       unit:'엔',       sym:'¥',   mult:1,    def:9.2,  dec:0, country:'일본' },
   PHP: { label:'페소',     unit:'페소',     sym:'₱',   mult:1,    def:24.5, dec:2, country:'필리핀' },
   THB: { label:'바트',     unit:'바트',     sym:'฿',   mult:1,    def:40,   dec:2, country:'태국' },
@@ -821,20 +823,31 @@ function localCurOf(t){
   return (c && LOCAL[c]) ? c : DEFAULT_LOCAL;
 }
 function multOf(cur){ return LOCAL[cur] ? LOCAL[cur].mult : 1; }
-/* 현지 통화의 '기준 묶음' 표기 — 1,000동 / 1엔 */
+/* 현지 통화의 '기준 묶음' 표기 — 10만동 / 1엔 */
 function localQ(cur){
   var L = LOCAL[cur];
   if (!L) return '';
+  if (L.q) return L.q;
   return (L.mult > 1 ? num(L.mult) : '1') + L.unit;
+}
+/* 옛 저장값 '1,000원당 몇 동'(18,000) → 10만동당 원(5,560) */
+function fxLocalFromLegacyVnd(oldFx){
+  var per1k = Math.round(1000000 / (Number(oldFx) || DEFAULT_FX) * 10) / 10;   // 1,000동당 원 55.6
+  return Math.round(per1k * 100);
+}
+/* 10만동당 원(5,560) → 옛 버전이 읽는 '1,000원당 몇 동'(17,986) */
+function legacyVndFromLocal(fxLocal){
+  var r = Number(fxLocal) || 0;
+  if (!(r > 0)) return DEFAULT_FX;
+  return Math.round(100000000 / r);
 }
 function rateOf(t, cur){
   if (cur === 'USD') return Number(t && t.fxUSD) || DEFAULT_FX_USD;
   if (cur === 'KRW') return 1;
   if (!LOCAL[cur]) return 1;
   if (t && localCurOf(t) === cur && Number(t.fxLocal) > 0) return Number(t.fxLocal);
-  if (cur === 'VND'){                     // 옛 저장값(18,000동 = 1,000원)을 현지환율로 바꿔 읽는다
-    var old = Number(t && t.fx) || DEFAULT_FX;
-    return Math.round(1000000 / old * 10) / 10;
+  if (cur === 'VND'){                     // 옛 저장값(18,000동 = 1,000원)을 10만동 기준으로 바꿔 읽는다
+    return fxLocalFromLegacyVnd(t && t.fx);
   }
   if (cur === 'PHP') return Number(t && t.fxPHP) || DEFAULT_FX_PHP;
   return LOCAL[cur].def;
@@ -911,7 +924,7 @@ function defaults(){
       fxUSD: 1420,
       fxPHP: 24.5,
       localCur: 'VND',
-      fxLocal: 55.6,
+      fxLocal: 5560,
       expenses: [
         { id:'e_air', ts:1, date:'2026-12-05', cat:'교통/항공', title:'항공권', amount:1638500, vnd:0,
           memo:'에어서울 인천↔나트랑 3인 왕복 · 수수료·위탁수하물 15kg 포함' },
@@ -967,9 +980,12 @@ function normalize(d){
     t.fxLocal = Number(t.fxLocal) || 0;
     if (!(t.fxLocal > 0)){
       /* 현지환율 칸이 생기기 전 기록을 옮긴다 */
-      if (t.localCur === 'VND') t.fxLocal = Math.round(1000000 / t.fx * 10) / 10;
+      if (t.localCur === 'VND') t.fxLocal = fxLocalFromLegacyVnd(t.fx);
       else if (t.localCur === 'PHP') t.fxLocal = t.fxPHP;
       else t.fxLocal = LOCAL[t.localCur].def;
+    } else if (t.localCur === 'VND' && t.fxLocal < VND_OLD_CUT){
+      /* 옛 '1,000동 기준' 값(55.6)을 '10만동 기준'(5,560)으로 옮긴다 */
+      t.fxLocal = Math.round(t.fxLocal * 100);
     }
     t.expenses.forEach(function(e){
       e.id = e.id || uid('e_');
@@ -978,17 +994,23 @@ function normalize(d){
       if (!CUR[e.cur]) e.cur = e.vnd ? 'VND' : 'KRW';
       if (e.orig == null) e.orig = e.cur === 'KRW' ? e.amount : (e.vnd || 0);
       e.orig = Number(e.orig) || 0;
-      /* 옛 동 경비의 rate 는 '1,000원당 몇 동'이었다 — 그 경비의 실제 금액이 그대로 나오는
-         현지환율(1,000동당 원)로 바꿔 둔다. 소수 넷째 자리까지 두어 환산 금액이 흔들리지 않게. */
-      if (e.cur === 'VND' && Number(e.rate) > 100 && e.orig > 0 && e.amount > 0){
-        e.rate = Math.round(e.amount * 1000 / e.orig * 10000) / 10000;
+      /* 동 경비의 rate 는 '10만동당 원'이다. 옛 값(1,000동당 원 55.6 / 1,000원당 몇 동 18,000)은
+         그 경비의 실제 금액(amount)이 그대로 나오는 환율로 바꿔 둔다. 저장 금액은 건드리지 않는다. */
+      if (e.cur === 'VND'){
+        var rV = Number(e.rate) || 0;
+        if (rV > 0 && rV < VND_OLD_CUT) rV = Math.round(rV * 100 * 10000) / 10000;
+        if (e.orig > 0 && e.amount > 0 && (!(rV > 0) || Math.abs(convToKrw('VND', e.orig, rV) - e.amount) > 1)){
+          rV = Math.round(e.amount * VND_MULT / e.orig * 10000) / 10000;
+        }
+        if (!(rV > 0)) rV = LOCAL.VND.def;
+        e.rate = rV;
+      } else {
+        if (!e.rate){
+          if (LOCAL[e.cur]) e.rate = LOCAL[e.cur].def;
+          else e.rate = 1;
+        }
+        e.rate = Number(e.rate) || 1;
       }
-      if (!e.rate){
-        if (e.cur === 'VND' && e.vnd > 0 && e.amount > 0) e.rate = Math.round(e.amount * 1000 / e.vnd * 10000) / 10000;
-        else if (LOCAL[e.cur]) e.rate = LOCAL[e.cur].def;
-        else e.rate = 1;
-      }
-      e.rate = Number(e.rate) || 1;
       if (!CATMAP[e.cat]) e.cat = '기타';
     });
     t.plans.forEach(function(p){
@@ -2162,7 +2184,7 @@ function openExpense(exp, presetDate){
       if (cur === 'USD') t.fxUSD = rate;
       else if (LOCAL[cur] && localCurOf(t) === cur){
         t.fxLocal = rate;
-        if (cur === 'VND') t.fx = Math.round(1000000 / rate);    // 옛 버전 호환
+        if (cur === 'VND') t.fx = legacyVndFromLocal(rate);    // 옛 버전 호환
         if (cur === 'PHP') t.fxPHP = rate;
       }
       var payload = {
@@ -2311,6 +2333,10 @@ function openTrip(t, isNew){
     + '<label class="f"><span>인원</span>'
     + '<span class="amount-wrap"><input type="text" id="ftPeople" inputmode="numeric" placeholder="0" value="' + (m.people ? num(m.people) : '') + '"><i>명</i></span></label>'
     + '</div>'
+    + '<div class="frow">'
+    + '<label class="f"><span>시작일</span><input type="date" id="ftStart" value="' + esc(m.start || '') + '"></label>'
+    + '<label class="f"><span>종료일</span><input type="date" id="ftEnd" value="' + esc(m.end || '') + '"></label>'
+    + '</div>'
     + '<label class="f"><span>예산</span>'
     + '<span class="amount-wrap"><input type="text" id="ftBudget" inputmode="numeric" placeholder="0" value="' + (m.budget ? num(m.budget) : '') + '"><i>원</i></span></label>'
     + '<div class="frow">'
@@ -2320,10 +2346,6 @@ function openTrip(t, isNew){
     + '<span class="amount-wrap"><input type="text" id="ftFxLocal" inputmode="decimal" value="' + numF(rates[lc], 2) + '"><i>원</i></span></label>'
     + '</div>'
     + '<label class="f fline"><span>현지 통화</span><select id="ftLocal">' + localOpts + '</select></label>'
-    + '<div class="frow">'
-    + '<label class="f"><span>시작일</span><input type="date" id="ftStart" value="' + esc(m.start || '') + '"></label>'
-    + '<label class="f"><span>종료일</span><input type="date" id="ftEnd" value="' + esc(m.end || '') + '"></label>'
-    + '</div>'
     + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
     + '<button class="btn primary" type="button" id="ftSave">저장</button></div>'
     + (isNew ? '' : '<button class="btn wfull danger" type="button" id="ftDel">이 여행 삭제</button>');
@@ -2363,7 +2385,7 @@ function openTrip(t, isNew){
         fxLocal: fxLocal,
         fxUSD: fxUSD,
         /* 옛 버전(통화 4종)이 읽어도 맞게 — 동은 '1,000원당 몇 동'으로 남긴다 */
-        fx: lc === 'VND' ? Math.round(1000000 / fxLocal) : DEFAULT_FX,
+        fx: lc === 'VND' ? legacyVndFromLocal(fxLocal) : DEFAULT_FX,
         fxPHP: lc === 'PHP' ? fxLocal : DEFAULT_FX_PHP
       };
       if (isNew){
