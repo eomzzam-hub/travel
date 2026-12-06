@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-11">
+<meta name="app-build" content="20261206-12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -460,12 +460,19 @@
   .lightbox{position:fixed;inset:0;z-index:140;background:rgba(6,8,11,.96);display:none;flex-direction:column;}
   .lightbox.show{display:flex;}
   .lb-bar{display:flex;align-items:center;gap:8px;width:100%;max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;color:#fff;}
+  .lb-bar .lbcount{font-size:11.5px;font-weight:800;color:#98a1ae;font-variant-numeric:tabular-nums;letter-spacing:.02em;}
   .lb-bar .lbdate{font-size:12px;font-weight:800;color:#cfd6e0;font-variant-numeric:tabular-nums;}
   .lb-bar .lbx{margin-left:auto;}
   .lightbox .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff;}
   .lightbox .btn.on{background:#f5a524;border-color:#f5a524;color:#1a1206;}
-  .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;}
-  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;}
+  .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;position:relative;}
+  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;touch-action:pan-y;user-select:none;-webkit-user-drag:none;}
+  .lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;padding:0 0 2px;
+    display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;
+    background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:20px;line-height:1;}
+  .lb-nav.prev{left:4px;}
+  .lb-nav.next{right:4px;}
+  .lb-nav:active{transform:translateY(-50%) scale(.94);}
   .lb-foot{width:100%;max-width:720px;margin:0 auto;padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px));color:#fff;}
   .lb-src{font-size:11.5px;color:#aeb6c2;font-weight:700;overflow-wrap:anywhere;}
   .lb-cap{font-size:14.5px;font-weight:700;margin-top:3px;overflow-wrap:anywhere;}
@@ -651,10 +658,15 @@
 
 <div class="lightbox" id="lightbox" aria-hidden="true">
   <div class="lb-bar">
+    <span class="lbcount" id="lbCount"></span>
     <span class="lbdate" id="lbDate"></span>
     <button class="btn ghost icon-btn lbx" id="lbClose" type="button" aria-label="닫기">✕</button>
   </div>
-  <div class="lb-img"><img id="lbImg" alt=""></div>
+  <div class="lb-img" id="lbImgWrap">
+    <button class="lb-nav prev" id="lbPrev" type="button" aria-label="이전 사진">‹</button>
+    <img id="lbImg" alt="">
+    <button class="lb-nav next" id="lbNext" type="button" aria-label="다음 사진">›</button>
+  </div>
   <div class="lb-foot">
     <div class="lb-src" id="lbSrc"></div>
     <div class="lb-cap" id="lbCap"></div>
@@ -738,28 +750,32 @@ var USER_KEY = 'travel.user';
 var BACKUP_KEY = 'travel.local-backup.';   // 로컬 기록을 시트 것으로 바꾸기 전에 남기는 사본
 var DEFAULT_FX = 18000;       // 옛 저장 호환: 18,000동 = 1,000원
 var DEFAULT_FX_USD = 1420;    // 1달러 = 1,420원
-var DEFAULT_FX_PHP = 24.5;    // 1페소 = 24.5원
+var DEFAULT_FX_PHP = 2450;    // 100페소 = 2,450원
 var DEFAULT_LOCAL = 'VND';    // 새 여행의 현지 통화 기본값
 var VND_MULT = 100000;        // 동은 10만동을 한 묶음으로 본다
 var VND_OLD_CUT = 1000;       // 이보다 작은 동 환율은 옛 '1,000동 기준' 값으로 보고 100배 한다
+var UNIT100_CUT = 100;        // 이보다 작은 엔·페소·바트 환율은 옛 '1단위 기준' 값으로 보고 100배 한다
 
 /* 현지 통화 — 여행마다 하나만 고른다. fxLocal 은 '기준 묶음(mult)'이 몇 원인지.
-   동은 10만동 = 5,560원 처럼 10만개를 한 묶음으로 보고, 화면에는 '10만동' 글자로 쓴다. */
+   동은 10만동, 엔·페소·바트는 100단위를 한 묶음으로 보고, 화면에는 「10만동」「100엔」처럼 글자로 쓴다.
+   위안만 1위안 기준이다. 대만달러는 고르기 목록에서 빠졌지만, 옛 기록이 깨지지 않게 정의만 남긴다. */
 var LOCAL = {
+  JPY: { label:'엔',       unit:'엔',       sym:'¥',   mult:100,  def:920,  dec:0, country:'일본' },
   VND: { label:'동',       unit:'동',       sym:'₫',   mult:VND_MULT, def:5560, dec:0, country:'베트남', q:'10만동' },
-  JPY: { label:'엔',       unit:'엔',       sym:'¥',   mult:1,    def:9.2,  dec:0, country:'일본' },
-  PHP: { label:'페소',     unit:'페소',     sym:'₱',   mult:1,    def:24.5, dec:2, country:'필리핀' },
-  THB: { label:'바트',     unit:'바트',     sym:'฿',   mult:1,    def:40,   dec:2, country:'태국' },
-  TWD: { label:'대만달러', unit:'대만달러', sym:'NT$', mult:1,    def:44,   dec:0, country:'대만' },
-  CNY: { label:'위안',     unit:'위안',     sym:'위안', mult:1,   def:195,  dec:2, country:'중국' }
+  PHP: { label:'페소',     unit:'페소',     sym:'₱',   mult:100,  def:2450, dec:2, country:'필리핀' },
+  THB: { label:'바트',     unit:'바트',     sym:'฿',   mult:100,  def:4000, dec:2, country:'태국' },
+  CNY: { label:'위안',     unit:'위안',     sym:'위안', mult:1,   def:195,  dec:2, country:'중국' },
+  TWD: { label:'대만달러', unit:'대만달러', sym:'NT$', mult:1,    def:44,   dec:0, country:'대만', legacy:true }
 };
-var LOCAL_ORDER = ['VND','JPY','PHP','THB','TWD','CNY'];
+/* 고를 수 있는 통화 순서 — 일본 · 베트남 · 필리핀 · 태국 · 중국 */
+var LOCAL_ORDER = ['JPY','VND','PHP','THB','CNY'];
 
 var CUR = {
   KRW: { label:'원',   sym:'원', code:'KRW', sub:'KRW' },
   USD: { label:'달러', sym:'$',  code:'USD', sub:'$ USD' }
 };
-LOCAL_ORDER.forEach(function(k){
+/* LOCAL 에 남아 있는 통화는 모두 경비 통화로 읽을 수 있게 한다(옛 대만달러 경비 포함) */
+Object.keys(LOCAL).forEach(function(k){
   CUR[k] = { label: LOCAL[k].label, sym: LOCAL[k].sym, code: k, sub: k, local: true };
 });
 
@@ -827,7 +843,17 @@ function localCurOf(t){
   return (c && LOCAL[c]) ? c : DEFAULT_LOCAL;
 }
 function multOf(cur){ return LOCAL[cur] ? LOCAL[cur].mult : 1; }
-/* 현지 통화의 '기준 묶음' 표기 — 10만동 / 1엔 */
+/* 100단위로 보는 통화인가 (엔·페소·바트) */
+function needsUnit100(cur){ return !!(LOCAL[cur] && LOCAL[cur].mult === 100); }
+/* 옛 '1단위 기준' 값(엔 9.2)은 100배 해서 '100단위 기준'(920)으로 읽는다 */
+function upUnit(cur, v){
+  var x = Number(v) || 0;
+  if (!LOCAL[cur]) return x;
+  if (!(x > 0)) return LOCAL[cur].def;
+  if (needsUnit100(cur) && x < UNIT100_CUT) return Math.round(x * LOCAL[cur].mult * 100) / 100;
+  return x;
+}
+/* 현지 통화의 '기준 묶음' 표기 — 10만동 · 100엔 · 100페소 · 1위안 */
 function localQ(cur){
   var L = LOCAL[cur];
   if (!L) return '';
@@ -853,7 +879,7 @@ function rateOf(t, cur){
   if (cur === 'VND'){                     // 옛 저장값(18,000동 = 1,000원)을 10만동 기준으로 바꿔 읽는다
     return fxLocalFromLegacyVnd(t && t.fx);
   }
-  if (cur === 'PHP') return Number(t && t.fxPHP) || DEFAULT_FX_PHP;
+  if (cur === 'PHP') return upUnit('PHP', t && t.fxPHP);   // 옛 '1페소 기준'(24.5)이면 100페소 기준으로
   return LOCAL[cur].def;
 }
 function convToKrw(cur, v, rate){
@@ -951,7 +977,7 @@ function defaults(){
       budget: 0,
       fx: 18000,
       fxUSD: 1420,
-      fxPHP: 24.5,
+      fxPHP: 2450,
       localCur: 'VND',
       fxLocal: 5560,
       expenses: [
@@ -1010,12 +1036,16 @@ function normalize(d){
     if (!(t.fxLocal > 0)){
       /* 현지환율 칸이 생기기 전 기록을 옮긴다 */
       if (t.localCur === 'VND') t.fxLocal = fxLocalFromLegacyVnd(t.fx);
-      else if (t.localCur === 'PHP') t.fxLocal = t.fxPHP;
+      else if (t.localCur === 'PHP') t.fxLocal = upUnit('PHP', t.fxPHP);
       else t.fxLocal = LOCAL[t.localCur].def;
     } else if (t.localCur === 'VND' && t.fxLocal < VND_OLD_CUT){
       /* 옛 '1,000동 기준' 값(55.6)을 '10만동 기준'(5,560)으로 옮긴다 */
       t.fxLocal = Math.round(t.fxLocal * 100);
+    } else if (needsUnit100(t.localCur) && t.fxLocal < UNIT100_CUT){
+      /* 옛 '1엔 · 1페소 · 1바트 기준' 값(9.2 · 24.5 · 40)을 '100단위 기준'(920 · 2,450 · 4,000)으로 */
+      t.fxLocal = Math.round(t.fxLocal * multOf(t.localCur) * 100) / 100;
     }
+    if (t.localCur === 'PHP') t.fxPHP = t.fxLocal;      // 옛 「환율PHP」 칸도 100페소 기준으로 맞춘다
     t.expenses.forEach(function(e){
       e.id = e.id || uid('e_');
       e.amount = Number(e.amount) || 0;
@@ -1039,6 +1069,18 @@ function normalize(d){
           else e.rate = 1;
         }
         e.rate = Number(e.rate) || 1;
+        /* 엔·페소·바트 경비도 이제 '100단위당 원'이다. 옛 1단위 기준 환율(9.2)은 100배 해서 읽고,
+           그래도 저장된 원화 금액(amount)이 안 나오면 금액이 그대로 나오는 환율로 맞춘다. */
+        if (needsUnit100(e.cur)){
+          var mult = multOf(e.cur);
+          var rH = Number(e.rate) || 0;
+          if (rH > 0 && rH < UNIT100_CUT) rH = Math.round(rH * mult * 10000) / 10000;
+          if (e.orig > 0 && e.amount > 0 && (!(rH > 0) || Math.abs(convToKrw(e.cur, e.orig, rH) - e.amount) > 1)){
+            rH = Math.round(e.amount * mult / e.orig * 10000) / 10000;
+          }
+          if (!(rH > 0)) rH = LOCAL[e.cur].def;
+          e.rate = rH;
+        }
       }
       if (!CATMAP[e.cat]) e.cat = '기타';
     });
@@ -1552,9 +1594,21 @@ function renderOnline(list){
   box.appendChild(b);
 }
 
+/* 여행 칩 순서 — 새 여행이 늘어도 시작일이 늦은 여행이 왼쪽, 오래된 여행이 오른쪽.
+   시작일이 같으면 종료일이 늦은 것이 왼쪽, 그것도 같으면 이름 순. 「+ 새 여행」은 늘 맨 끝. */
+function sortedTrips(){
+  return D.trips.slice().sort(function(a, b){
+    var as = String(a.start || ''), bs = String(b.start || '');
+    if (as !== bs) return bs.localeCompare(as);
+    var ae = String(a.end || ''), be = String(b.end || '');
+    if (ae !== be) return be.localeCompare(ae);
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+}
+
 function renderTrips(){
   var cur = trip();
-  var h = D.trips.map(function(t){
+  var h = sortedTrips().map(function(t){
     var on = cur && t.id === cur.id;
     return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-trip="' + esc(t.id) + '">' + esc(t.name) + '</button>';
   }).join('');
@@ -1769,12 +1823,32 @@ function renderPlans(){
   hydratePhotos(box);
 }
 
-/* ---------------------------------------------------------------- 사진 화면 */
-var LB = { opt: null };
+/* ---------------------------------------------------------------- 사진 화면
+   크게 보기에서 손가락으로 넘긴다 — 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진.
+   같이 보는 사람이 데스크톱에서도 확인할 수 있게 좌우 화살표 단추(‹ 이전 · › 다음)와
+   키보드 ←/→ 를 두고, 지금 몇 번째 사진인지(3 / 11) 위에 적는다. */
+var LB = { opt: null, i: 0, n: 0, go: null };
+
+/* 넘길 사진 목록 — 사진 탭과 같은 순서(늦은 날짜 먼저, 같은 날은 나중에 넣은 것 먼저) */
+function lbPhotos(t){
+  var all = (t && t.photos ? t.photos : []).slice();
+  all.sort(function(a, b){
+    var da = photoDate(t, a), db = photoDate(t, b);
+    return String(db).localeCompare(String(da)) || ((b.ts || 0) - (a.ts || 0));
+  });
+  return all;
+}
 
 function showLightbox(opt){
   if (!$('lightbox').classList.contains('show')) navPushLayer('lightbox');
   LB.opt = opt;
+  LB.i = Number(opt.i) || 0;
+  LB.n = Number(opt.n) || 0;
+  LB.go = opt.go || null;
+  $('lbCount').textContent = LB.n > 1 ? (LB.i + 1) + ' / ' + LB.n : '';
+  var many = LB.n > 1;
+  $('lbPrev').classList.toggle('hide', !many);
+  $('lbNext').classList.toggle('hide', !many);
   $('lbDate').textContent = opt.dateText || '';
   $('lbSrc').textContent = opt.srcText || '';
   $('lbCap').textContent = opt.caption || '';
@@ -1805,21 +1879,33 @@ function hideLightbox(fromPop){
   $('lightbox').classList.remove('show');
   $('lightbox').setAttribute('aria-hidden', 'true');
   $('lbImg').removeAttribute('src');
-  LB.opt = null;
+  $('lbCount').textContent = '';
+  LB.opt = null; LB.go = null; LB.i = 0; LB.n = 0;
   if (!$('backdrop').classList.contains('show')) document.body.classList.remove('locked');
   if (fromPop !== true) navPopLayer();
 }
-function openPhotoById(id){
-  var t = trip();
-  if (!t) return;
-  var p = photoById(t, id);
+/* 한 칸 옆 사진으로 — 끝에서는 반대쪽 끝으로 돌아간다 */
+function lbStep(delta){
+  if (!LB.go || !(LB.n > 1) || !delta) return;
+  var i = LB.i + delta;
+  if (i < 0) i = LB.n - 1;
+  if (i >= LB.n) i = 0;
+  if (i === LB.i) return;
+  LB.go(i, LB.n);
+}
+
+/* 여행의 사진 한 장 크게 보기 (그 여행 사진 전체를 넘겨 볼 수 있다) */
+function showTripPhoto(t, list, i){
+  var p = list[i];
   if (!p) return;
   showLightbox({
-    id: id,
+    id: p.id,
     dateText: dateLabel(photoDate(t, p)),
     srcText: photoSource(t, p),
     caption: p.caption || '',
     star: !!p.star,
+    i: i, n: list.length,
+    go: function(k){ showTripPhoto(t, list, k); },
     onStar: function(){
       p.star = !p.star;
       save();
@@ -1841,10 +1927,35 @@ function openPhotoById(id){
     }
   });
 }
-/* 시트에서 아직 저장하지 않은 사진 미리보기 */
+function openPhotoById(id){
+  var t = trip();
+  if (!t) return;
+  var list = lbPhotos(t), i = -1;
+  for (var k = 0; k < list.length; k++) if (list[k].id === id) i = k;
+  if (i < 0) return;
+  showTripPhoto(t, list, i);
+}
+/* 시트에서 아직 저장하지 않은 사진 미리보기 — 그 시트의 사진 줄 안에서 넘겨 본다 */
 function openDraftPhoto(draft, i, repaint){
   var d = draft.list[i];
   if (!d) return;
+  var nav = {
+    i: i, n: draft.list.length,
+    go: function(k){ openDraftPhoto(draft, k, repaint); }
+  };
+  function starOn(){
+    d.star = !d.star;
+    repaint();
+    var st = $('lbStar');
+    st.textContent = d.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
+    st.classList.toggle('on', !!d.star);
+  }
+  function delOn(){
+    if (d.isNew || !d.id){ draft.list.splice(draft.list.indexOf(d), 1); }
+    else { draft.removed.push(d.id); draft.list.splice(draft.list.indexOf(d), 1); }
+    repaint();
+    hideLightbox();
+  }
   if (!d.isNew && d.id){
     var t = trip();
     var p = t ? photoById(t, d.id) : null;
@@ -1855,34 +1966,22 @@ function openDraftPhoto(draft, i, repaint){
       srcText: photoSource(t, p),
       caption: p.caption || '',
       star: !!d.star,
-      onStar: function(){
-        d.star = !d.star;
-        repaint();
-        var st = $('lbStar');
-        st.textContent = d.star ? '★ 즐겨찾기' : '☆ 즐겨찾기';
-        st.classList.toggle('on', !!d.star);
-      },
-      onDel: function(){
-        var idx = draft.list.indexOf(d);
-        if (idx >= 0){ draft.removed.push(d.id); draft.list.splice(idx, 1); }
-        repaint();
-        hideLightbox();
-      }
+      i: nav.i, n: nav.n, go: nav.go,
+      onStar: starOn,
+      onDel: delOn
     });
     return;
   }
-  function view(){
-    showLightbox({
-      dataUrl: d.dataUrl,
-      dateText: '새 사진',
-      srcText: '저장하면 이 항목에 붙습니다',
-      caption: '',
-      star: !!d.star,
-      onStar: function(){ d.star = !d.star; repaint(); view(); },
-      onDel: function(){ draft.list.splice(i, 1); repaint(); hideLightbox(); }
-    });
-  }
-  view();
+  showLightbox({
+    dataUrl: d.dataUrl,
+    dateText: '새 사진',
+    srcText: '저장하면 이 항목에 붙습니다',
+    caption: '',
+    star: !!d.star,
+    i: nav.i, n: nav.n, go: nav.go,
+    onStar: starOn,
+    onDel: delOn
+  });
 }
 
 function renderPhotos(){
@@ -2457,7 +2556,10 @@ function openTrip(t, isNew){
   var rates = {};                       // 통화를 바꿔도 입력하던 환율을 잊지 않는다
   rates[lc] = Number(m.fxLocal) || LOCAL[lc].def;
   rates.USD = Number(m.fxUSD) || DEFAULT_FX_USD;
-  var localOpts = LOCAL_ORDER.map(function(k){
+  var localPick = LOCAL_ORDER.slice();
+  /* 고르기 목록에 없는 옛 통화(대만달러)로 저장된 여행도 자기 통화 그대로 보이고 저장된다 */
+  if (lc && localPick.indexOf(lc) < 0) localPick.push(lc);
+  var localOpts = localPick.map(function(k){
     return '<option value="' + k + '"' + (k === lc ? ' selected' : '') + '>'
       + LOCAL[k].label + ' · ' + LOCAL[k].country + '</option>';
   }).join('');
@@ -3423,6 +3525,43 @@ $('lbSave').addEventListener('click', function(){
 });
 $('lbStar').addEventListener('click', function(){ if (LB.opt && LB.opt.onStar) LB.opt.onStar(); });
 $('lbDel').addEventListener('click', function(){ if (LB.opt && LB.opt.onDel) LB.opt.onDel(); });
+$('lbPrev').addEventListener('click', function(){ lbStep(-1); });
+$('lbNext').addEventListener('click', function(){ lbStep(1); });
+
+/* 크게 보기에서 손가락 넘기기
+   · 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진
+   · 세로로 그은 것·천천히 끈 것·짧게 튿 것은 넘기지 않는다(스크롤·누름과 섮이지 않게) */
+var LBTOUCH = null;
+$('lightbox').addEventListener('touchstart', function(e){
+  var tl = e.touches;
+  if (!tl || tl.length !== 1){ LBTOUCH = null; return; }
+  LBTOUCH = { x: tl[0].clientX, y: tl[0].clientY, dx: 0, dy: 0, t: Date.now() };
+}, { passive: true });
+$('lightbox').addEventListener('touchmove', function(e){
+  var tl = e.touches;
+  if (!LBTOUCH || !tl || tl.length !== 1) return;
+  LBTOUCH.dx = tl[0].clientX - LBTOUCH.x;
+  LBTOUCH.dy = tl[0].clientY - LBTOUCH.y;
+}, { passive: true });
+$('lightbox').addEventListener('touchend', function(){
+  var s = LBTOUCH;
+  LBTOUCH = null;
+  if (!s) return;
+  var dx = Number(s.dx) || 0, dy = Number(s.dy) || 0;
+  if (Date.now() - s.t > 1000) return;                 // 오래 끈 것은 넘기지 않는다
+  if (Math.abs(dx) < 45) return;                       // 짧은 움직임은 누름으로 본다
+  if (Math.abs(dx) < Math.abs(dy) * 1.2) return;       // 세로로 그은 것
+  if (Math.abs(dy) > 90) return;
+  lbStep(dx < 0 ? 1 : -1);                             // 왼쪽 → 다음, 오른쪽 → 이전
+});
+$('lightbox').addEventListener('touchcancel', function(){ LBTOUCH = null; });
+
+/* 크게 보기에서 키보드 ←/→ (‹ 이전 · › 다음 단추와 같은 방향) */
+document.addEventListener('keydown', function(e){
+  if (!$('lightbox').classList.contains('show')) return;
+  if (e.key === 'ArrowLeft'){ e.preventDefault(); lbStep(-1); return; }
+  if (e.key === 'ArrowRight'){ e.preventDefault(); lbStep(1); return; }
+});
 
 // 일정 본문 키보드 접근
 document.addEventListener('keydown', function(e){
