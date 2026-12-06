@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-19">
+<meta name="app-build" content="20261206-20">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -403,6 +403,11 @@
 
   .actions{display:flex;gap:8px;margin:6px 0 12px;}
   .actions .btn{flex:1;justify-content:center;padding:13px 10px;font-size:14.5px;}
+  /* 보기 전용 상세 — 입력칸 대신 값만 보여 준다 */
+  .vrow{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px;}
+  .vrow .vk{flex:0 0 58px;color:var(--muted);font-weight:800;font-size:12px;padding-top:2px;}
+  .vrow .vv{flex:1 1 auto;min-width:0;font-weight:700;color:var(--text);white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere;}
+  .vrow .vv small{display:block;margin-top:2px;font-size:11.5px;font-weight:700;color:var(--faint);}
 
   .menu{display:flex;flex-direction:column;}
   .menu button,.menu label{
@@ -524,6 +529,16 @@
     max-width:56vw;font-family:inherit;line-height:1.3;
   }
   .online-info .who.mine{text-decoration:underline;text-underline-offset:2px;}
+  .role-badge{
+    display:inline-flex;align-items:center;flex:0 0 auto;
+    padding:1px 6px;border-radius:6px;
+    background:rgba(255,209,102,.16);color:#ffd166;
+    border:1px solid rgba(255,209,102,.38);
+    font-size:10px;font-weight:900;letter-spacing:-.01em;line-height:1.5;white-space:nowrap;
+  }
+  @media (prefers-color-scheme:light){
+    .role-badge{background:#fff4dd;color:#8a5a00;border-color:#f0cf8f;}
+  }
 
   /* ---------- 앱 안 탭에서 열었을 때 공유 버전 안내 (앱용 사본에만 들어 있다) ---------- */
   .sharelive{display:none;}
@@ -604,6 +619,7 @@
         <span class="sync-info" id="syncInfo">이 기기에 저장</span>
         <span class="dot" id="syncDot">·</span>
         <span class="online-info" id="onlineInfo"></span>
+        <span class="role-badge hide" id="roleBadge">보기 전용</span>
       </div>
     </div>
     <button class="btn ghost icon-btn" id="btnMore" type="button" aria-label="더보기" title="더보기">⋯</button>
@@ -726,9 +742,9 @@
     </div>
     <div class="sheet-body">
       <div class="pickrow">
-        <button class="btn pickbtn" type="button" data-user="ZAM"><b>ZAM</b><span>접속중으로 표시</span></button>
-        <button class="btn pickbtn" type="button" data-user="HONG"><b>HONG</b><span>접속중으로 표시</span></button>
-        <button class="btn pickbtn" type="button" data-user="RYAN"><b>RYAN</b><span>접속중으로 표시</span></button>
+        <button class="btn pickbtn" type="button" data-user="ZAM"><b>ZAM</b><span>수정 · 접속중</span></button>
+        <button class="btn pickbtn" type="button" data-user="HONG"><b>HONG</b><span>수정 · 접속중</span></button>
+        <button class="btn pickbtn" type="button" data-user="RYAN"><b>RYAN</b><span>보기 전용</span></button>
       </div>
       <div class="fhint">고른 이름은 이 기기에 기억되고, 상단의 접속중 이름을 누르면 언제든 바꿀 수 있습니다.</div>
     </div>
@@ -755,6 +771,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbx35DXEI21FRN9dsjmDCxpDAy
 if (typeof window !== 'undefined' && window.TRAVEL_API_URL) API_URL = window.TRAVEL_API_URL;   // 시험용
 
 var USERS = ['ZAM', 'HONG', 'RYAN'];   // Code.gs 의 USERS 와 같아야 한다
+/* 이름별 역할 — edit 은 고치기, view 는 보기 전용(사진 받기·보기만).
+   Code.gs 의 VIEWERS 와 같아야 한다 — 서버도 같은 이름의 쓰기를 거부한다. */
+var ROLES = { ZAM: 'edit', HONG: 'edit', RYAN: 'view' };
+function roleOf(u){
+  u = String(u == null ? '' : u).toUpperCase();
+  return ROLES[u] || 'edit';          // 역할 표에 없는 이름은 예전처럼 고치기
+}
+function isViewer(){ return roleOf(storedUser()) === 'view'; }
 var PIN_KEY = 'travel.pin';
 var USER_KEY = 'travel.user';
 var BACKUP_KEY = 'travel.local-backup.';   // 로컬 기록을 시트 것으로 바꾸기 전에 남기는 사본
@@ -1595,6 +1619,22 @@ function setSync(ok){
 }
 
 /* 접속중인 사람 — 서버가 주는 순서(먼저 들어온 사람이 앞)를 그대로 쓴다. */
+/* 역할 — 보기 전용이면 헤더 「접속중」 옆에 배지를 달고, 늘 있는 수정 단추를 감춘다. */
+function renderRole(){
+  var b = $('roleBadge');
+  if (!b) return;
+  b.classList.toggle('hide', !isViewer());
+}
+function applyRoleUI(){
+  var v = isViewer();
+  var ids = ['btnAddExp', 'btnAddPlan', 'btnAddPhoto'];
+  for (var i = 0; i < ids.length; i++){
+    var el = $(ids[i]);
+    if (el) el.classList.toggle('hide', v);
+  }
+  renderRole();
+}
+
 function renderOnline(list){
   var box = $('onlineInfo');
   if (!box) return;
@@ -1636,7 +1676,7 @@ function renderTrips(){
     var on = cur && t.id === cur.id;
     return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-trip="' + esc(t.id) + '">' + esc(t.name) + '</button>';
   }).join('');
-  h += '<button class="chip add" type="button" data-act="newtrip">+ 새 여행</button>';
+  if (!isViewer()) h += '<button class="chip add" type="button" data-act="newtrip">+ 새 여행</button>';
   $('tripBar').innerHTML = h;
 }
 
@@ -1673,11 +1713,11 @@ function renderSummary(){
        + (left < 0 ? '초과 ' + fmtWon(-left) : '남은 ' + fmtWon(left)) + ' · ' + pct + '%</b></div>'
        + '<div class="bar"><i class="' + (left < 0 ? 'over' : '') + '" style="width:' + Math.min(100, Math.max(2, pct)) + '%"></i></div></div>';
   } else {
-    h += '<button class="setbudget" type="button" data-act="edittrip">+ 예산 정하기</button>';
+    h += (isViewer() ? '' : '<button class="setbudget" type="button" data-act="edittrip">+ 예산 정하기</button>');
   }
   h += '<div class="fxline" data-act="edittrip">'
      + '환율 $1=' + numF(rateOf(t, 'USD'), 2) + '원 · ' + localQ(localCurOf(t)) + '=' + numF(rateOf(t, localCurOf(t)), 2) + '원'
-     + '<span>수정</span></div>';
+     + '<span>' + (isViewer() ? '보기' : '수정') + '</span></div>';
   card.innerHTML = h;
 }
 
@@ -1734,7 +1774,7 @@ function renderExpenses(){
   var cnt = $('expCount');
   if (!t){
     box.innerHTML = '<div class="empty"><b>여행이 없습니다</b>새 여행을 만들면 경비를 기록할 수 있어요.'
-      + '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button></div>';
+      + (isViewer() ? '' : '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button>') + '</div>';
     cnt.textContent = '';
     return;
   }
@@ -1747,7 +1787,7 @@ function renderExpenses(){
   cnt.textContent = list.length ? list.length + '건' : '';
   if (!list.length){
     box.innerHTML = '<div class="empty"><b>' + (state.cat ? esc(state.cat) + ' 지출이 없습니다' : '아직 기록한 경비가 없습니다') + '</b>'
-      + (state.cat ? '다른 분류를 보거나 새 경비를 추가해 보세요.' : '위의 + 경비 버튼으로 첫 경비를 추가해 보세요.')
+      + (state.cat ? '다른 분류를 보거나 새 경비를 추가해 보세요.' : (isViewer() ? '아직 올라온 경비가 없습니다.' : '위의 + 경비 버튼으로 첫 경비를 추가해 보세요.'))
       + '</div>';
     return;
   }
@@ -1773,7 +1813,7 @@ function renderPlans(){
   if (cbtn) cbtn.classList.toggle('hide', !(t && (t.plans || []).length));
   if (!t){
     box.innerHTML = '<div class="empty"><b>여행이 없습니다</b>새 여행을 만들면 일정을 짤 수 있어요.'
-      + '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button></div>';
+      + (isViewer() ? '' : '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button>') + '</div>';
     cnt.textContent = '';
     return;
   }
@@ -1789,7 +1829,7 @@ function renderPlans(){
 
   if (!days.length){
     box.innerHTML = '<div class="empty"><b>일정이 없습니다</b>여행 날짜를 정하고 일정을 추가해 보세요.'
-      + '<button class="btn primary" type="button" data-act="addplan">+ 일정 추가</button></div>';
+      + (isViewer() ? '' : '<button class="btn primary" type="button" data-act="addplan">+ 일정 추가</button>') + '</div>';
     return;
   }
 
@@ -1807,8 +1847,9 @@ function renderPlans(){
     var h = '<div class="dayblk"><div class="dhead' + todayCls + '">'
       + '<b>' + lab + '</b><span>' + esc(dateLabel(d)) + '</span><em>'
       + (items.length ? items.length + '개' + (done ? ' · ' + done + ' 완료' : '') : '') + '</em>'
-      + '<button class="dphoto" type="button" data-act="dayphoto" data-date="' + esc(d) + '"'
-      + ' aria-label="' + esc(dateLabel(d)) + ' 사진 추가">📷 사진</button>'
+      + (isViewer() ? ''
+          : '<button class="dphoto" type="button" data-act="dayphoto" data-date="' + esc(d) + '"'
+            + ' aria-label="' + esc(dateLabel(d)) + ' 사진 추가">📷 사진</button>')
       + '</div>';
     if (!items.length){
       h += '<div class="empty" style="padding:14px;font-size:12px;color:var(--faint)">일정 없음</div>';
@@ -1831,7 +1872,8 @@ function renderPlans(){
           + (meta.length ? '<div class="pmeta">' + meta.join(' · ') + '</div>' : '')
           + '</div>'
           + thumb
-          + '<button class="pchk' + (p.done ? ' on' : '') + '" type="button" data-toggle="' + esc(p.id) + '" aria-label="완료 표시">✓</button>'
+          + (isViewer() ? ''
+              : '<button class="pchk' + (p.done ? ' on' : '') + '" type="button" data-toggle="' + esc(p.id) + '" aria-label="완료 표시">✓</button>')
           + '</div>';
       }).join('');
     }
@@ -1843,7 +1885,8 @@ function renderPlans(){
           + '</button>';
       }).join('') + '</div>';
     }
-    h += '<button class="addrow" type="button" data-act="addplan" data-date="' + esc(d) + '">+ 이 날 일정 추가</button></div>';
+    h += (isViewer() ? ''
+        : '<button class="addrow" type="button" data-act="addplan" data-date="' + esc(d) + '">+ 이 날 일정 추가</button>') + '</div>';
     return h;
   }).join('');
   hydratePhotos(box);
@@ -2040,15 +2083,18 @@ function lbStep(delta){
 function showTripPhoto(t, list, i){
   var p = list[i];
   if (!p) return;
-  showLightbox({
+  var view = isViewer();
+  var opt = {
     id: p.id,
     dateText: dateLabel(photoDate(t, p)),
     srcText: photoSource(t, p),
     caption: p.caption || '',
     star: !!p.star,
     i: i, n: list.length,
-    go: function(k){ showTripPhoto(t, list, k); },
-    onStar: function(){
+    go: function(k){ showTripPhoto(t, list, k); }
+  };
+  if (!view){
+    opt.onStar = function(){
       p.star = !p.star;
       save();
       var st = $('lbStar');
@@ -2056,8 +2102,8 @@ function showTripPhoto(t, list, i){
       st.classList.toggle('on', !!p.star);
       renderAll();
       toast(p.star ? '즐겨찾기에 넣었습니다' : '즐겨찾기에서 빼었습니다');
-    },
-    onDel: function(){
+    };
+    opt.onDel = function(){
       askConfirm('이 사진을 삭제할까요?', '삭제').then(function(ok){
         if (!ok) return;
         dropPhotos(t, [p.id]);
@@ -2066,8 +2112,9 @@ function showTripPhoto(t, list, i){
         hideLightbox();
         toast('사진을 삭제했습니다');
       });
-    }
-  });
+    };
+  }
+  showLightbox(opt);
 }
 function openPhotoById(id){
   var t = trip();
@@ -2153,7 +2200,7 @@ function renderPhotos(){
       + (state.phFilter === 'star'
           ? '사진의 ☆를 눌러 티켓·바우처를 즐겨찾기로 표시해 두면 여기서 한 번에 봅니다.'
           : '경비·일정에 사진을 붙이거나 + 사진으로 바로 추가해 보세요.')
-      + '<button class="btn primary" type="button" data-act="addphoto">+ 사진 추가</button></div>';
+      + (isViewer() ? '' : '<button class="btn primary" type="button" data-act="addphoto">+ 사진 추가</button>') + '</div>';
     return;
   }
   var groups = [], map = {};
@@ -2266,6 +2313,7 @@ function downloadAllPhotos(){
 function openPhotoAdd(presetDate, sheetTitle){
   var t = trip();
   if (!t) return;
+  if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
   var days = tripDays(t);
   if (!days.length) days = [today()];
   var sel = presetDate || (days.indexOf(today()) >= 0 ? today() : days[0]);
@@ -2329,6 +2377,7 @@ function renderAll(){
   D = normalize(D);
   renderHeader();
   renderSync();
+  applyRoleUI();
   renderTrips();
   renderSummary();
   renderCats();
@@ -2395,10 +2444,60 @@ function bindDec(inp, onChange, maxDec){
   });
 }
 
+/* ---------------------------------------------------------------- 보기 전용 상세
+   경비·일정 행을 보기 전용 사용자가 눌렀을 때 — 값은 보이지만 입력도 저장·삭제도 없다.
+   사진은 크게 보기까지되고, 크게 보기에서 저장(⬇)·넘기기도 그대로 된다. */
+function viewRow(k, v){
+  return '<div class="vrow"><span class="vk">' + esc(k) + '</span><span class="vv">' + v + '</span></div>';
+}
+function viewPhotos(t, src, refId){
+  var phs = photosOf(t, src, refId);
+  if (!phs.length) return '';
+  return '<div class="f"><span>사진 ' + phs.length + '장</span><div class="pgrid" style="padding:0">'
+    + phs.map(function(p){
+        return '<button class="pcard" type="button" data-photo="' + esc(p.id) + '" aria-label="사진 보기">'
+          + '<img data-photo-src="' + esc(p.id) + '" alt="">'
+          + (p.star ? '<span class="pst">★</span>' : '')
+          + '</button>';
+      }).join('') + '</div></div>';
+}
+function openExpenseView(exp){
+  var t = trip();
+  if (!t || !exp) return;
+  var cur = CUR[exp.cur] ? exp.cur : 'KRW';
+  var c = CATMAP[exp.cat];
+  var h = ''
+    + viewRow('분류', (c ? c.e + ' ' : '') + esc(exp.cat))
+    + viewRow('내용', esc(exp.title).replace(/\n/g, '<br>'))
+    + viewRow('금액', fmtWon(exp.amount)
+        + (cur !== 'KRW' && Number(exp.orig) > 0 ? '<small>' + esc(origText(cur, exp.orig)) + '</small>' : ''))
+    + viewRow('날짜', esc(dateLabel(exp.date)))
+    + (exp.memo ? viewRow('메모', esc(exp.memo)) : '')
+    + viewPhotos(t, 'exp', exp.id)
+    + '<div class="actions"><button class="btn" type="button" data-close>닫기</button></div>';
+  openSheet('경비', t.name + ' · 보기 전용', h, function(){ hydratePhotos($('sheetBody')); });
+}
+function openPlanView(plan){
+  var t = trip();
+  if (!t || !plan) return;
+  var idx = t.start ? daysBetween(t.start, plan.date || t.start) + 1 : 0;
+  var h = ''
+    + viewRow('일자', (idx >= 1 ? idx + '일차 · ' : '') + esc(dateLabel(plan.date || t.start)))
+    + viewRow('시간', timeHM(plan.time) ? esc(timeHM(plan.time)) : '시간 미상')
+    + viewRow('일정', esc(plan.title))
+    + (plan.place ? viewRow('장소', esc(plan.place)) : '')
+    + (plan.memo ? viewRow('메모', esc(plan.memo)) : '')
+    + (plan.done ? viewRow('상태', '✔ 완료') : '')
+    + viewPhotos(t, 'plan', plan.id)
+    + '<div class="actions"><button class="btn" type="button" data-close>닫기</button></div>';
+  openSheet('일정', t.name + ' · 보기 전용', h, function(){ hydratePhotos($('sheetBody')); });
+}
+
 /* ---------------------------------------------------------------- 경비 시트 */
 function openExpense(exp, presetDate){
   var t = trip();
   if (!t){ toast('여행을 먼저 만들어 주세요'); return; }
+  if (isViewer()){ if (exp) openExpenseView(exp); else toast('보기 전용 사용자입니다'); return; }
   var isEdit = !!exp;
   var m = exp ? JSON.parse(JSON.stringify(exp)) : {
     id: '', cat: '식비', title: '', amount: 0, orig: 0, cur: 'KRW', memo: '', date: today()
@@ -2631,6 +2730,7 @@ function openExpense(exp, presetDate){
 function openPlan(plan, presetDate){
   var t = trip();
   if (!t){ toast('여행을 먼저 만들어 주세요'); return; }
+  if (isViewer()){ if (plan) openPlanView(plan); else toast('보기 전용 사용자입니다'); return; }
   var isEdit = !!plan;
   var m = plan ? JSON.parse(JSON.stringify(plan)) : { id: '', date: '', time: '', title: '', place: '', memo: '', done: false };
   var days = tripDays(t);
@@ -2713,6 +2813,8 @@ function openPlan(plan, presetDate){
 
 /* ---------------------------------------------------------------- 여행 시트 */
 function openTrip(t, isNew){
+  if (isViewer() && isNew){ toast('보기 전용 사용자입니다'); return; }
+  var canEdit = !isViewer();            // 보기 전용은 값을 보기만 하고 저장·삭제 단추가 없다
   var m = t || { id:'', name:'', start: today(), end: today(), people: 3, budget: 0,
                  fx: DEFAULT_FX, fxUSD: DEFAULT_FX_USD, fxPHP: DEFAULT_FX_PHP,
                  localCur: DEFAULT_LOCAL, fxLocal: LOCAL[DEFAULT_LOCAL].def };
@@ -2748,11 +2850,21 @@ function openTrip(t, isNew){
     + '<span class="amount-wrap"><input type="text" id="ftFxLocal" inputmode="decimal" value="' + numF(rates[lc], 2) + '"><i>원</i></span></label>'
     + '</div>'
     + '<label class="f fline"><span>현지 통화</span><select id="ftLocal">' + localOpts + '</select></label>'
-    + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
-    + '<button class="btn primary" type="button" id="ftSave">저장</button></div>'
-    + (isNew ? '' : '<button class="btn wfull danger" type="button" id="ftDel">이 여행 삭제</button>');
+    + '<div class="actions"><button class="btn" type="button" data-close>' + (canEdit ? '취소' : '닫기') + '</button>'
+    + (canEdit ? '<button class="btn primary" type="button" id="ftSave">저장</button>' : '') + '</div>'
+    + ((canEdit && !isNew) ? '<button class="btn wfull danger" type="button" id="ftDel">이 여행 삭제</button>' : '');
 
-  openSheet(isNew ? '새 여행' : '여행 수정', isNew ? '여행지와 날짜를 정해 주세요' : m.name, html, function(){
+  openSheet(isNew ? '새 여행' : (canEdit ? '여행 수정' : '여행 정보'), isNew ? '여행지와 날짜를 정해 주세요' : m.name, html, function(){
+    if (!canEdit){
+      /* 보기 전용 — 입력칸을 눌러도 바뀌지 않는다 */
+      var fields = [];
+      ['input', 'select', 'textarea'].forEach(function(tag){
+        var list = $('sheetBody').querySelectorAll(tag);
+        for (var q = 0; q < list.length; q++) fields.push(list[q]);
+      });
+      for (var q2 = 0; q2 < fields.length; q2++) fields[q2].disabled = true;
+      return;
+    }
     bindNum($('ftBudget'), null);
     bindNum($('ftPeople'), null);
     bindDec($('ftFxUsd'), null);
@@ -2928,18 +3040,19 @@ $('fileJson').addEventListener('change', function(){
 function openMenu(){
   var t = trip();
   var me = storedUser();
+  var view = isViewer();
   var h = '<div class="menu">'
-    + (SYNC.on ? '<button type="button" data-act="userpick"><span class="mi">👤</span>내 이름<span class="ms">' + esc(me || '고르기') + '</span></button>' : '')
+    + (SYNC.on ? '<button type="button" data-act="userpick"><span class="mi">👤</span>내 이름<span class="ms">' + esc(me || '고르기') + (view ? ' · 보기 전용' : '') + '</span></button>' : '')
     + (SYNC.on ? '<button type="button" data-act="syncnow"><span class="mi">⟳</span>지금 새로고침<span class="ms">' + (SYNC.lastSync ? hhmm(SYNC.lastSync) : '동기화') + '</span></button>' : '')
-    + (t ? '<button type="button" data-act="edittrip"><span class="mi">✏️</span>여행 정보 수정<span class="ms">' + esc(t.name) + '</span></button>' : '')
-    + '<button type="button" data-act="newtrip"><span class="mi">＋</span>새 여행 추가</button>'
+    + (t && !view ? '<button type="button" data-act="edittrip"><span class="mi">✏️</span>여행 정보 수정<span class="ms">' + esc(t.name) + '</span></button>' : '')
+    + (view ? '' : '<button type="button" data-act="newtrip"><span class="mi">＋</span>새 여행 추가</button>')
     + '<button type="button" data-act="csv"><span class="mi">📄</span>경비 CSV 내보내기<span class="ms">이 여행</span></button>'
     + '<button type="button" data-act="backup"><span class="mi">💾</span>전체 백업<span class="ms">복원용 · 사진 제외</span></button>'
     + '<button type="button" data-act="backupall"><span class="mi">🖼️</span>전체 백업 (사진 포함)<span class="ms">용량 큼</span></button>'
-    + '<label for="fileJson"><span class="mi">📥</span>백업 복원</label>'
+    + (view ? '' : '<label for="fileJson"><span class="mi">📥</span>백업 복원</label>')
     + (SYNC.on ? '<button type="button" data-act="lock"><span class="mi">🔒</span>잠그기<span class="ms">비밀번호 다시 묻기</span></button>' : '')
     + '</div>';
-  openSheet('더보기', SYNC.on ? '구글 시트에 저장 · 함께 쓰는 중' : '경비·일정·사진은 이 기기에만 저장됩니다', h);
+  openSheet('더보기', SYNC.on ? (view ? '구글 시트에 저장 · 보기 전용으로 함께 보는 중' : '구글 시트에 저장 · 함께 쓰는 중') : '경비·일정·사진은 이 기기에만 저장됩니다', h);
 }
 
 /* ==========================================================================
@@ -2966,7 +3079,10 @@ function saveUser(u){
 /* ---------------------------------------------------------------- 서버 호출 */
 function apiError(j){
   var code = (j && j.error) ? String(j.error) : '';
-  var err = new Error(code === 'PIN_INVALID' ? '비밀번호가 틀렸습니다' : (code || '서버 오류'));
+  var msg = code === 'PIN_INVALID' ? '비밀번호가 틀렸습니다'
+          : (code === 'VIEW_ONLY' ? '보기 전용 사용자입니다'
+          : (code || '서버 오류'));
+  var err = new Error(msg);
   err.code = code;
   return err;
 }
@@ -3114,6 +3230,8 @@ function markPick(){
     var on = btns[i].getAttribute('data-user') === me;
     btns[i].classList.toggle('on', on);
     btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    var sp = btns[i].querySelector('span');
+    if (sp) sp.textContent = roleOf(btns[i].getAttribute('data-user')) === 'view' ? '보기 전용' : '수정 · 접속중';
   }
 }
 function openUserPick(){
@@ -3137,7 +3255,8 @@ function chooseUser(u){
   if (!v) return;
   closeUserPick();
   renderOnline(SYNC.online);
-  toast(v + ' 접속중');
+  renderAll();                       // 바꾼 이름의 역할(보기/수정)을 바로 적용
+  toast(v + (isViewer() ? ' · 보기 전용' : ' 접속중'));
   api('heartbeat').then(function(j){ if (j && j.online){ SYNC.online = j.online; renderOnline(j.online); } }).catch(function(){});
 }
 
@@ -3225,11 +3344,13 @@ function applyServer(j, boot){
 /* ---------------------------------------------------------------- 화면 → 서버 */
 function markDirty(){
   if (!SYNC.on || !SYNC.ready || SYNC.suspend) return;
+  if (isViewer()) return;              // 보기 전용 — 보낼 것이 생기지 않는다
   SYNC.dirty = true;
   schedulePush();
 }
 function schedulePush(){
   if (!SYNC.on || !SYNC.ready || SYNC.suspend) return;
+  if (isViewer()) return;
   clearTimeout(SYNC.pushTimer);
   SYNC.pushTimer = setTimeout(function(){ kickPush(); }, 600);
 }
@@ -3365,6 +3486,8 @@ function applyEcho(op, res){
 
 function kickPush(){
   if (!SYNC.on || !SYNC.ready || SYNC.suspend) return Promise.resolve(false);
+  /* 보기 전용 — 화면을 고쳐도 서버로 보내지 않는다(서버도 VIEW_ONLY 로 거부한다). */
+  if (isViewer()) { SYNC.dirty = false; return Promise.resolve(false); }
   if (SYNC.pushing){ SYNC.again = true; return Promise.resolve(false); }
   if (!SYNC.base) SYNC.base = clone(D);
   /* 보낼 시점의 화면 사본 — 보내는 사이에 지운·고친 것은 이 사본과의 차이로 남겨
@@ -3386,6 +3509,7 @@ function kickPush(){
     if (failed){
       setSync(false);
       if (failed.code === 'PIN_INVALID') reinLock();
+      if (failed.code === 'VIEW_ONLY') toast('보기 전용 사용자입니다', 2600);
       return false;
     }
     SYNC.base = clone(sent);
@@ -3640,6 +3764,7 @@ document.addEventListener('click', function(e){
 
   el = e.target.closest('[data-toggle]');
   if (el){
+    if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
     var t1 = trip();
     var p = t1 && findPlan(t1, el.getAttribute('data-toggle'));
     if (p){ p.done = !p.done; if (storedUser()) p.by = storedUser(); save(); renderPlans(); }
@@ -3657,6 +3782,11 @@ document.addEventListener('click', function(e){
   el = e.target.closest('[data-act]');
   if (el){
     var act = el.getAttribute('data-act');
+    /* 보기 전용 — 고치기 단추는 감춰 두지만, 남아 있어도 실행하지 않는다(edittrip 은 보기용이라 허용) */
+    if (isViewer() && (act === 'newtrip' || act === 'addplan' || act === 'dayphoto' || act === 'addphoto')){
+      toast('보기 전용 사용자입니다');
+      return;
+    }
     if (act === 'newtrip'){ openTrip(null, true); }
     else if (act === 'edittrip'){ var tt = trip(); if (tt) openTrip(tt, false); }
     else if (act === 'addplan'){ openPlan(null, el.getAttribute('data-date') || undefined); }
