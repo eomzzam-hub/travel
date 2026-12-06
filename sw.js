@@ -1,7 +1,7 @@
 // travel — Service Worker
 // 홈화면 앱 설치 조건을 채우고, 인터넷이 없어도 마지막 화면을 보여 준다.
 // app-build(색인 HTML)가 바뀌면 CACHE 이름도 함께 바꿔 예전 화면이 남지 않게 한다.
-var CACHE = 'travel-v1';
+var CACHE = 'travel-v2';
 var ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

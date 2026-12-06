@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-1">
+<meta name="app-build" content="20261206-2">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -139,6 +139,12 @@
     appearance:none;border:0;background:transparent;color:var(--accent);
     font-size:12px;font-weight:800;padding:0;cursor:pointer;margin-top:9px;
   }
+  .fxline{
+    margin-top:10px;padding-top:9px;border-top:1px dashed var(--line);
+    font-size:11px;font-weight:700;color:var(--faint);font-variant-numeric:tabular-nums;
+    cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;
+  }
+  .fxline span{margin-left:auto;color:var(--accent);font-weight:800;}
 
   /* ---------- categories ---------- */
   .cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;}
@@ -331,6 +337,11 @@
     letter-spacing:-.01em;
   }
   .seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12);}
+  .seg.cur4 button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;line-height:1.15;}
+  .seg.cur4 button b{font-size:13px;font-weight:800;letter-spacing:-.01em;}
+  .seg.cur4 button i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--faint);letter-spacing:.02em;}
+  .seg.cur4 button.on i{color:var(--accent);}
+  .curpane{margin-bottom:0;}
 
   .catpick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
   @media (min-width:520px){ .catpick{grid-template-columns:repeat(3,1fr);} }
@@ -347,6 +358,8 @@
   .amount-wrap{position:relative;display:block;}
   .amount-wrap input{padding-right:34px;text-align:right;font-variant-numeric:tabular-nums;font-weight:800;font-size:19px;}
   .amount-wrap i{position:absolute;right:12px;bottom:12px;font-style:normal;font-size:13px;color:var(--faint);font-weight:700;}
+  .amount-wrap.pre i{right:auto;left:12px;}
+  .amount-wrap.pre input{padding-left:30px;padding-right:12px;}
 
   .quickvnd{display:flex;gap:6px;margin:-6px 0 12px;}
   .quickvnd button{
@@ -382,6 +395,67 @@
   .menu button .mi,.menu label .mi{width:24px;text-align:center;font-size:16px;}
   .menu button .ms,.menu label .ms{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:700;}
   #fileJson{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0;}
+
+  /* ---------- 사진 ---------- */
+  .pstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:7px;margin-bottom:8px;}
+  .pstrip .pempty{grid-column:1/-1;font-size:12px;color:var(--faint);font-weight:600;padding:2px 0 4px;}
+  .pthumb{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--panel2);border:1px solid var(--line);}
+  .pthumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pthumb .pstar{
+    position:absolute;top:3px;right:3px;width:23px;height:23px;border-radius:50%;border:0;
+    background:rgba(8,10,14,.55);color:#fff;font-size:11px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;padding:0;
+  }
+  .pthumb .pstar.on{background:#f5a524;color:#1a1206;}
+  .pthumb .pdel{
+    position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;border:0;
+    background:rgba(8,10,14,.55);color:#fff;font-size:11px;line-height:1;cursor:pointer;padding:0;
+  }
+  .btn.padd{width:100%;justify-content:center;border-style:dashed;color:var(--muted);}
+  .rowthumb{
+    flex:0 0 auto;width:34px;height:34px;border-radius:9px;overflow:hidden;
+    background:var(--panel2);border:1px solid var(--line);position:relative;cursor:pointer;
+  }
+  .rowthumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .rowthumb i{
+    position:absolute;right:0;bottom:0;font-style:normal;font-size:8.5px;font-weight:800;
+    background:rgba(8,10,14,.62);color:#fff;padding:0 3px;border-top-left-radius:5px;line-height:1.35;
+  }
+  .pchips{display:flex;gap:6px;margin:10px 0 0;flex-wrap:wrap;}
+  .pchips button{
+    appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    font-size:12px;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;
+    font-variant-numeric:tabular-nums;
+  }
+  .pchips button.on{background:var(--text);border-color:var(--text);color:var(--bg);}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px;padding:9px;}
+  .pcard{
+    position:relative;border-radius:12px;overflow:hidden;background:var(--panel2);
+    border:1px solid var(--line);aspect-ratio:1/1;cursor:pointer;padding:0;
+    appearance:none;display:block;width:100%;
+  }
+  .pcard img{width:100%;height:100%;object-fit:cover;display:block;}
+  .pcard .psrc{
+    position:absolute;left:0;right:0;bottom:0;padding:12px 6px 4px;
+    font-size:9px;font-weight:800;color:#fff;text-align:left;
+    background:linear-gradient(transparent,rgba(0,0,0,.74));
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .pcard .pst{position:absolute;top:4px;right:5px;font-size:12px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));}
+  .lightbox{position:fixed;inset:0;z-index:140;background:rgba(6,8,11,.96);display:none;flex-direction:column;}
+  .lightbox.show{display:flex;}
+  .lb-bar{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 8px;color:#fff;}
+  .lb-bar .lbdate{font-size:12px;font-weight:800;color:#cfd6e0;font-variant-numeric:tabular-nums;}
+  .lb-bar .lbx{margin-left:auto;}
+  .lightbox .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff;}
+  .lightbox .btn.on{background:#f5a524;border-color:#f5a524;color:#1a1206;}
+  .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;}
+  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;}
+  .lb-foot{padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px));color:#fff;}
+  .lb-src{font-size:11.5px;color:#aeb6c2;font-weight:700;overflow-wrap:anywhere;}
+  .lb-cap{font-size:14.5px;font-weight:700;margin-top:3px;overflow-wrap:anywhere;}
+  .lb-acts{display:flex;gap:8px;margin-top:10px;}
+  .lb-acts .btn{flex:1 1 0;justify-content:center;padding:11px 10px;font-size:13.5px;}
 
   /* ---------- toast ---------- */
   .toast{
@@ -430,6 +504,7 @@
   <nav class="tabnav" id="tabnav">
     <button class="on" type="button" data-tab="exp"><span class="ti">💸</span><span>경비</span></button>
     <button type="button" data-tab="plan"><span class="ti">🗓️</span><span>일정</span></button>
+    <button type="button" data-tab="photos"><span class="ti">📷</span><span>사진</span></button>
   </nav>
 
   <section id="viewExp">
@@ -450,6 +525,15 @@
     </div>
     <div id="planList"></div>
   </section>
+
+  <section id="viewPhotos" class="hide">
+    <div class="sectionhead">
+      <span class="shl"><b>사진</b><span class="cnt" id="photoCount"></span></span>
+      <button class="btn primary small" id="btnAddPhoto" type="button">+ 사진</button>
+    </div>
+    <div class="pchips" id="phChips"></div>
+    <div id="photoList" style="margin-top:10px"></div>
+  </section>
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -464,6 +548,22 @@
       <button class="btn ghost icon-btn" id="sheetClose" type="button" aria-label="닫기">✕</button>
     </div>
     <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lb-bar">
+    <span class="lbdate" id="lbDate"></span>
+    <button class="btn ghost icon-btn lbx" id="lbClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="lb-img"><img id="lbImg" alt=""></div>
+  <div class="lb-foot">
+    <div class="lb-src" id="lbSrc"></div>
+    <div class="lb-cap" id="lbCap"></div>
+    <div class="lb-acts">
+      <button class="btn" id="lbStar" type="button">☆ 중요</button>
+      <button class="btn" id="lbDel" type="button">삭제</button>
+    </div>
   </div>
 </div>
 
@@ -488,7 +588,17 @@
 'use strict';
 
 var KEY = 'travel.data.v1';
-var DEFAULT_FX = 18000;   // 18,000동 = 1,000원
+var DEFAULT_FX = 18000;       // 18,000동 = 1,000원
+var DEFAULT_FX_USD = 1420;    // 1달러 = 1,420원
+var DEFAULT_FX_PHP = 24.5;    // 1페소 = 24.5원
+
+var CUR = {
+  KRW: { label:'원',   sym:'원', code:'KRW', sub:'KRW' },
+  USD: { label:'달러', sym:'$',  code:'USD', sub:'$ USD' },
+  VND: { label:'동',   sym:'동', code:'VND', sub:'VND' },
+  PHP: { label:'페소', sym:'₱',  code:'PHP', sub:'₱ PHP' }
+};
+var CUR_ORDER = ['KRW','USD','VND','PHP'];
 
 var CATS = [
   {k:'숙박비',          e:'🏨', c:'#7c3aed'},
@@ -518,6 +628,61 @@ function num(n){
 function fmtWon(n){ return num(n) + '원'; }
 function digits(s){ return String(s==null?'':s).replace(/[^0-9]/g,''); }
 function numOr0(v){ var d = digits(v); return d ? Number(d) : 0; }
+function numVal(v){
+  var x = parseFloat(String(v==null?'':v).replace(/,/g,'').replace(/[^0-9.]/g,''));
+  return isFinite(x) ? x : 0;
+}
+function numF(n, dec){
+  n = Number(n) || 0;
+  var neg = n < 0;
+  n = Math.abs(n);
+  var s = dec ? n.toFixed(dec) : String(Math.round(n));
+  if (dec) s = s.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  var p = s.split('.');
+  p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '-' : '') + p.join('.');
+}
+function fmtCurAmt(cur, v){
+  return numF(v, (cur === 'USD' || cur === 'PHP') ? 2 : 0);
+}
+function roundCur(cur, v){
+  v = Number(v) || 0;
+  return (cur === 'USD' || cur === 'PHP') ? Math.round(v * 100) / 100 : Math.round(v);
+}
+function origText(cur, v){
+  if (cur === 'USD') return '$' + numF(v, 2);
+  if (cur === 'VND') return numF(v, 0) + '동';
+  if (cur === 'PHP') return '₱' + numF(v, 2);
+  return fmtWon(v);
+}
+function rateOf(t, cur){
+  if (cur === 'USD') return Number(t && t.fxUSD) || DEFAULT_FX_USD;
+  if (cur === 'PHP') return Number(t && t.fxPHP) || DEFAULT_FX_PHP;
+  if (cur === 'VND') return Number(t && t.fx) || DEFAULT_FX;
+  return 1;
+}
+function convToKrw(cur, v, rate){
+  v = Number(v) || 0;
+  rate = Number(rate) || 0;
+  if (cur === 'KRW') return Math.round(v);
+  if (cur === 'USD' || cur === 'PHP') return rate ? Math.round(v * rate) : 0;
+  if (cur === 'VND') return rate ? Math.round(v * 1000 / rate) : 0;
+  return Math.round(v);
+}
+function fromKrw(cur, krw, rate){
+  krw = Number(krw) || 0;
+  rate = Number(rate) || 0;
+  if (cur === 'KRW') return Math.round(krw);
+  if (cur === 'USD' || cur === 'PHP') return rate ? Math.round(krw / rate * 100) / 100 : 0;
+  if (cur === 'VND') return rate ? Math.round(krw * rate / 1000) : 0;
+  return Math.round(krw);
+}
+function rateLabel(cur, rate){
+  if (cur === 'USD') return '1달러=' + numF(rate, 2) + '원';
+  if (cur === 'PHP') return '1페소=' + numF(rate, 2) + '원';
+  if (cur === 'VND') return numF(rate, 0) + '동=1,000원';
+  return '';
+}
 function iso(d){
   return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
 }
@@ -565,6 +730,8 @@ function defaults(){
       people: 3,
       budget: 0,
       fx: 18000,
+      fxUSD: 1420,
+      fxPHP: 24.5,
       expenses: [
         { id:'e_air', ts:1, date:'2026-12-05', cat:'교통/항공', title:'항공권', amount:1638500, vnd:0,
           memo:'에어서울 인천↔나트랑 3인 왕복 · 수수료·위탁수하물 15kg 포함' },
@@ -614,16 +781,49 @@ function normalize(d){
     t.people = Number(t.people) || 0;
     t.budget = Number(t.budget) || 0;
     t.fx = Number(t.fx) || DEFAULT_FX;
+    t.fxUSD = Number(t.fxUSD) || DEFAULT_FX_USD;
+    t.fxPHP = Number(t.fxPHP) || DEFAULT_FX_PHP;
     t.expenses.forEach(function(e){
       e.id = e.id || uid('e_');
       e.amount = Number(e.amount) || 0;
       e.vnd = Number(e.vnd) || 0;
+      if (!CUR[e.cur]) e.cur = e.vnd ? 'VND' : 'KRW';
+      if (e.orig == null) e.orig = e.cur === 'KRW' ? e.amount : (e.vnd || 0);
+      e.orig = Number(e.orig) || 0;
+      if (!e.rate){
+        e.rate = (e.cur === 'VND' && e.vnd > 0 && e.amount > 0) ? Math.round(e.vnd * 1000 / e.amount) : 1;
+      }
+      e.rate = Number(e.rate) || 1;
       if (!CATMAP[e.cat]) e.cat = '기타';
     });
     t.plans.forEach(function(p){
       p.id = p.id || uid('p_');
       p.done = !!p.done;
       if (!p.date) p.date = t.start || today();
+    });
+    /* 사진 메타데이터 — 원본은 IndexedDB, 여기에는 목록만 둔다 */
+    var photos = Array.isArray(t.photos) ? t.photos : [];
+    var kept = [], seen = {};
+    photos.forEach(function(p){
+      if (!p || !p.id || seen[p.id]) return;
+      seen[p.id] = 1;
+      p.id = String(p.id);
+      p.src = (p.src === 'exp' || p.src === 'plan') ? p.src : 'photo';
+      p.refId = p.refId ? String(p.refId) : '';
+      p.star = !!p.star;
+      p.ts = Number(p.ts) || 0;
+      p.date = p.date || '';
+      p.caption = p.caption || '';
+      if (p.src === 'exp' && !findExp(t, p.refId)) return;
+      if (p.src === 'plan' && !findPlan(t, p.refId)) return;
+      kept.push(p);
+    });
+    t.photos = kept;
+    t.expenses.forEach(function(e){ e.photoIds = []; });
+    t.plans.forEach(function(p){ p.photoIds = []; });
+    t.photos.forEach(function(p){
+      var owner = p.src === 'exp' ? findExp(t, p.refId) : (p.src === 'plan' ? findPlan(t, p.refId) : null);
+      if (owner) owner.photoIds.push(p.id);
     });
   });
   if (!d.trips.some(function(t){ return t.id === d.current; })) {
@@ -641,7 +841,7 @@ function load(){
 }
 
 var D = load();
-var state = { tab: 'exp', cat: null, editing: null };
+var state = { tab: 'exp', cat: null, editing: null, phFilter: 'all' };
 
 function save(){
   try { localStorage.setItem(KEY, JSON.stringify(D)); }
@@ -655,6 +855,270 @@ function trip(){
 }
 function findExp(t, id){ for (var i=0;i<t.expenses.length;i++) if (t.expenses[i].id===id) return t.expenses[i]; return null; }
 function findPlan(t, id){ for (var i=0;i<t.plans.length;i++) if (t.plans[i].id===id) return t.plans[i]; return null; }
+
+/* ---------------------------------------------------------------- 사진
+   사진 원본은 IndexedDB('travel-photos')에 두고, localStorage에는 메타데이터만 둔다.
+   IndexedDB를 못 쓰는 곳에서는 사진을 localStorage에 따로 저장한다. */
+var PHMEM = {};        /* id → dataURL (지금 화면에 쓰는 사본) */
+var PHDB = null;       /* IndexedDB 핸들 */
+var PHDB_FAIL = false; /* IndexedDB를 못 쓰면 localStorage로 대신한다 */
+
+function phIDB(){
+  if (PHDB) return Promise.resolve(PHDB);
+  if (PHDB_FAIL) return Promise.resolve(null);
+  if (typeof window === 'undefined' || !window.indexedDB){ PHDB_FAIL = true; return Promise.resolve(null); }
+  return new Promise(function(res){
+    var req;
+    try { req = window.indexedDB.open('travel-photos', 1); }
+    catch (e) { PHDB_FAIL = true; res(null); return; }
+    req.onupgradeneeded = function(){ try { req.result.createObjectStore('photos'); } catch (e) {} };
+    req.onsuccess = function(){ PHDB = req.result; res(PHDB); };
+    req.onerror = function(){ PHDB_FAIL = true; res(null); };
+    req.onblocked = function(){ PHDB_FAIL = true; res(null); };
+  });
+}
+/* 시작할 때 한 번 열어 두고, 못 열면 처음부터 대체 저장소를 쓴다 */
+phIDB();
+
+function phLocalPut(id, url){
+  try { localStorage.setItem('travel.photo.' + id, url); return true; }
+  catch (e) { return false; }
+}
+function phLocalGet(id){
+  var v = null;
+  try { v = localStorage.getItem('travel.photo.' + id); } catch (e) {}
+  if (v) PHMEM[id] = v;
+  return v;
+}
+function phPut(id, url){
+  PHMEM[id] = url;
+  return phIDB().then(function(db){
+    if (!db) return phLocalPut(id, url) ? true : Promise.reject(new Error('quota'));
+    return new Promise(function(res, rej){
+      var tx;
+      try { tx = db.transaction('photos', 'readwrite'); }
+      catch (e) {
+        if (phLocalPut(id, url)) res(true); else rej(new Error('quota'));
+        return;
+      }
+      var r = tx.objectStore('photos').put(url, id);
+      r.onsuccess = function(){ res(true); };
+      r.onerror = function(){
+        if (phLocalPut(id, url)) res(true); else rej(new Error('quota'));
+      };
+    });
+  });
+}
+function phGet(id){
+  if (PHMEM[id]) return Promise.resolve(PHMEM[id]);
+  return phIDB().then(function(db){
+    if (!db) return phLocalGet(id);
+    return new Promise(function(res){
+      var tx;
+      try { tx = db.transaction('photos', 'readonly'); }
+      catch (e) { return res(phLocalGet(id)); }
+      var r = tx.objectStore('photos').get(id);
+      r.onsuccess = function(){ if (r.result){ PHMEM[id] = r.result; res(r.result); } else res(phLocalGet(id)); };
+      r.onerror = function(){ res(phLocalGet(id)); };
+    });
+  });
+}
+function phDel(id){
+  delete PHMEM[id];
+  try { localStorage.removeItem('travel.photo.' + id); } catch (e) {}
+  return phIDB().then(function(db){
+    if (!db) return true;
+    return new Promise(function(res){
+      var tx;
+      try { tx = db.transaction('photos', 'readwrite'); }
+      catch (e) { return res(true); }
+      var r = tx.objectStore('photos').delete(id);
+      r.onsuccess = function(){ res(true); };
+      r.onerror = function(){ res(true); };
+    });
+  });
+}
+
+function photoById(t, id){
+  if (!t || !t.photos) return null;
+  for (var i = 0; i < t.photos.length; i++) if (t.photos[i].id === id) return t.photos[i];
+  return null;
+}
+function photosOf(t, src, refId){
+  if (!t || !t.photos) return [];
+  return t.photos.filter(function(p){ return p.src === src && p.refId === refId; });
+}
+function photoDate(t, p){
+  if (p.src === 'exp'){ var e = findExp(t, p.refId); return (e && e.date) || p.date || ''; }
+  if (p.src === 'plan'){ var q = findPlan(t, p.refId); return (q && q.date) || p.date || ''; }
+  return p.date || '';
+}
+function photoSource(t, p){
+  if (p.src === 'exp'){
+    var e = findExp(t, p.refId);
+    return e ? '💸 ' + e.cat + ' · ' + e.title : '💸 경비';
+  }
+  if (p.src === 'plan'){
+    var q = findPlan(t, p.refId);
+    if (!q) return '🗓️ 일정';
+    var idx = t.start ? daysBetween(t.start, q.date) + 1 : 0;
+    return '🗓️ ' + (idx >= 1 ? idx + '일차 · ' : '') + q.title;
+  }
+  return '📷 직접 추가';
+}
+function dropPhotos(t, ids){
+  if (!ids || !ids.length) return;
+  ids.forEach(function(id){ phDel(id); });
+  t.photos = (t.photos || []).filter(function(p){ return ids.indexOf(p.id) < 0; });
+  t.expenses.forEach(function(e){
+    if (e.photoIds) e.photoIds = e.photoIds.filter(function(id){ return ids.indexOf(id) < 0; });
+  });
+  t.plans.forEach(function(p){
+    if (p.photoIds) p.photoIds = p.photoIds.filter(function(id){ return ids.indexOf(id) < 0; });
+  });
+}
+function dropRefPhotos(t, src, refId){
+  var ids = (t.photos || []).filter(function(p){ return p.src === src && p.refId === refId; })
+    .map(function(p){ return p.id; });
+  if (ids.length) dropPhotos(t, ids);
+}
+function hydratePhotos(root){
+  if (!root || !root.querySelectorAll) return;
+  var nodes = root.querySelectorAll('[data-photo-src]');
+  for (var i = 0; i < nodes.length; i++){
+    (function(node){
+      var id = node.getAttribute('data-photo-src');
+      if (!id) return;
+      if (PHMEM[id]){ node.src = PHMEM[id]; return; }
+      phGet(id).then(function(url){ if (url){ PHMEM[id] = url; node.src = url; } });
+    })(nodes[i]);
+  }
+}
+
+/* 사진 줄이기 — 긴 변 1200px, JPEG 0.78 (아주 크면 900px·0.7로 한 번 더) */
+function compressPhoto(file){
+  return new Promise(function(res, rej){
+    if (!file || (file.type && String(file.type).indexOf('image/') !== 0)){ rej(new Error('이미지 파일이 아닙니다')); return; }
+    var fr = new FileReader();
+    fr.onload = function(){
+      var img = new Image();
+      img.onload = function(){
+        var w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
+        if (!w || !h){ rej(new Error('사진을 읽지 못했습니다')); return; }
+        function attempt(maxDim, q){
+          var sc = Math.min(1, maxDim / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var g = cv.getContext('2d');
+          if (!g){ rej(new Error('사진을 처리하지 못했습니다')); return; }
+          try {
+            g.fillStyle = '#ffffff';
+            g.fillRect(0, 0, cw, ch);
+            g.drawImage(img, 0, 0, cw, ch);
+          } catch (e) { rej(e); return; }
+          var url = cv.toDataURL('image/jpeg', q);
+          if (url.length > 1100000 && maxDim > 900){ attempt(900, 0.7); return; }
+          res({ dataUrl: url, w: cw, h: ch });
+        }
+        /* IndexedDB를 못 쓰면 localStorage에 들어가므로 더 작게 줄인다 */
+        if (PHDB_FAIL) attempt(900, 0.7);
+        else attempt(1200, 0.78);
+      };
+      img.onerror = function(){ rej(new Error('사진을 읽지 못했습니다')); };
+      img.src = String(fr.result);
+    };
+    fr.onerror = function(){ rej(new Error('사진을 읽지 못했습니다')); };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* 경비·일정 시트 안의 사진 편집기 (고르기 · 미리보기 · 중요 · 빼기) */
+function mountPhotoEditor(draft){
+  var KEYD = uid('phd_');
+  function paint(){
+    var box = $('phStrip');
+    if (!box) return;
+    /* 다른 시트가 새로 열렸으면 그쪽 사진 줄은 건드리지 않는다 */
+    if (box.getAttribute('data-phdraft') !== KEYD) return;
+    if (!draft.list.length){
+      box.innerHTML = '<div class="pempty">아직 사진이 없습니다</div>';
+    } else {
+      box.innerHTML = draft.list.map(function(d, i){
+        return '<div class="pthumb">'
+          + '<img ' + (d.isNew ? 'src="' + d.dataUrl + '"' : 'data-photo-src="' + esc(d.id) + '"')
+          + ' alt="" data-lb="' + i + '">'
+          + '<button type="button" class="pstar' + (d.star ? ' on' : '') + '" data-phstar="' + i + '" aria-label="중요 표시">'
+          + (d.star ? '★' : '☆') + '</button>'
+          + '<button type="button" class="pdel" data-phdel="' + i + '" aria-label="사진 빼기">✕</button>'
+          + '</div>';
+      }).join('');
+      hydratePhotos(box);
+    }
+  }
+  $('phStrip').addEventListener('click', function(e){
+    var s = e.target.closest('[data-phstar]');
+    if (s){
+      var i = Number(s.getAttribute('data-phstar'));
+      if (draft.list[i]) draft.list[i].star = !draft.list[i].star;
+      paint(); return;
+    }
+    var x = e.target.closest('[data-phdel]');
+    if (x){
+      var j = Number(x.getAttribute('data-phdel'));
+      var it = draft.list[j];
+      if (it){
+        if (!it.isNew) draft.removed.push(it.id);
+        draft.list.splice(j, 1);
+      }
+      paint(); return;
+    }
+    var im = e.target.closest('[data-lb]');
+    if (im){
+      var k = Number(im.getAttribute('data-lb'));
+      openDraftPhoto(draft, k, paint);
+    }
+  });
+  $('phStrip').setAttribute('data-phdraft', KEYD);
+  $('phAdd').addEventListener('click', function(){ $('phFile').click(); });
+  $('phFile').addEventListener('change', function(){
+    var files = this.files ? Array.prototype.slice.call(this.files) : [];
+    try { this.value = ''; } catch (e) {}
+    if (!files.length) return;
+    var n = 0;
+    toast('사진 넣는 중…', 1200);
+    files.forEach(function(f){
+      compressPhoto(f).then(function(r){
+        draft.list.push({ id:'', isNew:true, dataUrl:r.dataUrl, w:r.w, h:r.h, star:false, ts:Date.now() });
+        n++; paint();
+      }).catch(function(){ toast('사진을 넣지 못했습니다'); });
+    });
+  });
+  paint();
+  return { paint: paint };
+}
+
+/* 시트에서 고른 사진을 저장한다. refId/date는 저장되는 항목의 것. */
+function applyPhotoDraft(t, src, refId, date, draft){
+  draft.removed.forEach(function(id){ dropPhotos(t, [id]); });
+  var ids = [];
+  draft.list.forEach(function(d){
+    if (d.isNew){
+      var id = uid('ph_');
+      ids.push(id);
+      t.photos.push({
+        id: id, ts: d.ts || Date.now(), src: src, refId: refId, date: date,
+        caption: '', star: !!d.star, w: d.w || 0, h: d.h || 0
+      });
+      phPut(id, d.dataUrl).catch(function(){ toast('사진을 저장하지 못했습니다 · 저장 공간을 확인해 주세요'); });
+    } else {
+      ids.push(d.id);
+      var p = photoById(t, d.id);
+      if (p){ p.star = !!d.star; p.refId = refId; p.date = date; }
+    }
+  });
+  return ids;
+}
 
 /* ---------------------------------------------------------------- toast */
 var toastTimer = null;
@@ -757,6 +1221,9 @@ function renderSummary(){
   } else {
     h += '<button class="setbudget" type="button" data-act="edittrip">+ 예산 정하기</button>';
   }
+  h += '<div class="fxline" data-act="edittrip">'
+     + '환율 $1=' + numF(rateOf(t, 'USD'), 2) + '원 · ' + num(rateOf(t, 'VND')) + '동=1,000원 · ₱1=' + numF(rateOf(t, 'PHP'), 2) + '원'
+     + '<span>수정</span></div>';
   card.innerHTML = h;
 }
 
@@ -785,16 +1252,25 @@ function renderFilterLine(){
     + '<button class="clr" type="button" data-act="clearfilter">전체 보기 ✕</button>';
 }
 
-function expRow(e){
+function expRow(e, t){
   var c = CATMAP[e.cat] || { c: '#64748b' };
+  var cur = CUR[e.cur] ? e.cur : 'KRW';
   var m = [esc(e.cat)];
-  if (e.vnd) m.push(num(e.vnd) + '동');
   if (e.memo) m.push(esc(e.memo));
+  var sub = (cur !== 'KRW' && (Number(e.orig) || 0) > 0) ? '<small>' + esc(origText(cur, e.orig)) + '</small>' : '';
+  var phs = t ? photosOf(t, 'exp', e.id) : [];
+  var thumb = phs.length
+    ? '<span class="rowthumb" data-photo="' + esc(phs[0].id) + '" role="button" aria-label="사진 보기">'
+      + '<img data-photo-src="' + esc(phs[0].id) + '" alt="">'
+      + '<i>📷' + (phs.length > 1 ? phs.length : '') + '</i></span>'
+    : '';
   return '<button class="row" type="button" data-exp="' + esc(e.id) + '">'
     + '<span class="catdot" style="background:' + c.c + '"></span>'
     + '<span class="main"><span class="t">' + esc(e.title) + '</span>'
     + '<span class="m">' + m.join(' · ') + '</span></span>'
-    + '<b class="amt">' + num(e.amount) + '<span style="font-size:11px;font-weight:700;color:var(--faint);margin-left:1px">원</span></b>'
+    + thumb
+    + '<b class="amt">' + num(e.amount) + '<span style="font-size:11px;font-weight:700;color:var(--faint);margin-left:1px">원</span>'
+    + sub + '</b>'
     + '</button>';
 }
 
@@ -830,8 +1306,9 @@ function renderExpenses(){
   box.innerHTML = groups.map(function(g){
     return '<div class="daygrp"><div class="dayhead"><span>' + esc(dateLabel(g.date)) + '</span>'
       + '<b>' + fmtWon(g.sum) + '</b></div>'
-      + g.items.map(expRow).join('') + '</div>';
+      + g.items.map(function(e){ return expRow(e, t); }).join('') + '</div>';
   }).join('');
+  hydratePhotos(box);
 }
 
 function renderPlans(){
@@ -879,12 +1356,19 @@ function renderPlans(){
         var meta = [];
         if (p.place) meta.push('<span class="place">' + esc(p.place) + '</span>');
         if (p.memo) meta.push(esc(p.memo));
+        var phs = photosOf(t, 'plan', p.id);
+        var thumb = phs.length
+          ? '<span class="rowthumb" data-photo="' + esc(phs[0].id) + '" role="button" aria-label="사진 보기">'
+            + '<img data-photo-src="' + esc(phs[0].id) + '" alt="">'
+            + '<i>📷' + (phs.length > 1 ? phs.length : '') + '</i></span>'
+          : '';
         return '<div class="plan' + (p.done ? ' done' : '') + '">'
           + '<span class="ptime' + (p.time ? '' : ' none') + '">' + (p.time ? esc(p.time) : '—') + '</span>'
           + '<div class="pbody" data-plan="' + esc(p.id) + '" role="button" tabindex="0">'
           + '<div class="ptitle">' + esc(p.title) + '</div>'
           + (meta.length ? '<div class="pmeta">' + meta.join(' · ') + '</div>' : '')
           + '</div>'
+          + thumb
           + '<button class="pchk' + (p.done ? ' on' : '') + '" type="button" data-toggle="' + esc(p.id) + '" aria-label="완료 표시">✓</button>'
           + '</div>';
       }).join('');
@@ -892,12 +1376,226 @@ function renderPlans(){
     h += '<button class="addrow" type="button" data-act="addplan" data-date="' + esc(d) + '">+ 이 날 일정 추가</button></div>';
     return h;
   }).join('');
+  hydratePhotos(box);
+}
+
+/* ---------------------------------------------------------------- 사진 화면 */
+var LB = { opt: null };
+
+function showLightbox(opt){
+  LB.opt = opt;
+  $('lbDate').textContent = opt.dateText || '';
+  $('lbSrc').textContent = opt.srcText || '';
+  $('lbCap').textContent = opt.caption || '';
+  var st = $('lbStar');
+  st.textContent = opt.star ? '★ 중요' : '☆ 중요';
+  st.classList.toggle('on', !!opt.star);
+  st.classList.toggle('hide', !opt.onStar);
+  $('lbDel').classList.toggle('hide', !opt.onDel);
+  var img = $('lbImg');
+  img.removeAttribute('src');
+  img.alt = opt.caption || '';
+  if (opt.dataUrl) img.src = opt.dataUrl;
+  else if (opt.id){
+    phGet(opt.id).then(function(url){
+      if (url) img.src = url;
+      else $('lbCap').textContent = (opt.caption || '') + ' (사진을 불러오지 못했습니다)';
+    });
+  }
+  $('lightbox').classList.add('show');
+  $('lightbox').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('locked');
+}
+function hideLightbox(){
+  $('lightbox').classList.remove('show');
+  $('lightbox').setAttribute('aria-hidden', 'true');
+  $('lbImg').removeAttribute('src');
+  LB.opt = null;
+  if (!$('backdrop').classList.contains('show')) document.body.classList.remove('locked');
+}
+function openPhotoById(id){
+  var t = trip();
+  if (!t) return;
+  var p = photoById(t, id);
+  if (!p) return;
+  showLightbox({
+    id: id,
+    dateText: dateLabel(photoDate(t, p)),
+    srcText: photoSource(t, p),
+    caption: p.caption || '',
+    star: !!p.star,
+    onStar: function(){
+      p.star = !p.star;
+      save();
+      var st = $('lbStar');
+      st.textContent = p.star ? '★ 중요' : '☆ 중요';
+      st.classList.toggle('on', !!p.star);
+      renderAll();
+      toast(p.star ? '중요 사진으로 표시했습니다' : '중요 표시를 해제했습니다');
+    },
+    onDel: function(){
+      askConfirm('이 사진을 삭제할까요?', '삭제').then(function(ok){
+        if (!ok) return;
+        dropPhotos(t, [p.id]);
+        save();
+        renderAll();
+        hideLightbox();
+        toast('사진을 삭제했습니다');
+      });
+    }
+  });
+}
+/* 시트에서 아직 저장하지 않은 사진 미리보기 */
+function openDraftPhoto(draft, i, repaint){
+  var d = draft.list[i];
+  if (!d) return;
+  if (!d.isNew && d.id){
+    var t = trip();
+    var p = t ? photoById(t, d.id) : null;
+    if (!p) return;
+    showLightbox({
+      id: d.id,
+      dateText: dateLabel(photoDate(t, p)),
+      srcText: photoSource(t, p),
+      caption: p.caption || '',
+      star: !!d.star,
+      onStar: function(){
+        d.star = !d.star;
+        repaint();
+        var st = $('lbStar');
+        st.textContent = d.star ? '★ 중요' : '☐ 중요';
+        st.classList.toggle('on', !!d.star);
+      },
+      onDel: function(){
+        var idx = draft.list.indexOf(d);
+        if (idx >= 0){ draft.removed.push(d.id); draft.list.splice(idx, 1); }
+        repaint();
+        hideLightbox();
+      }
+    });
+    return;
+  }
+  function view(){
+    showLightbox({
+      dataUrl: d.dataUrl,
+      dateText: '새 사진',
+      srcText: '저장하면 이 항목에 붙습니다',
+      caption: '',
+      star: !!d.star,
+      onStar: function(){ d.star = !d.star; repaint(); view(); },
+      onDel: function(){ draft.list.splice(i, 1); repaint(); hideLightbox(); }
+    });
+  }
+  view();
+}
+
+function renderPhotos(){
+  var t = trip();
+  var chips = $('phChips'), box = $('photoList'), cnt = $('photoCount');
+  if (!t){
+    chips.innerHTML = '';
+    cnt.textContent = '';
+    box.innerHTML = '<div class="empty"><b>여행이 없습니다</b>새 여행을 만들면 사진을 모을 수 있어요.'
+      + '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button></div>';
+    return;
+  }
+  var all = (t.photos || []).slice();
+  var starred = all.filter(function(p){ return p.star; }).length;
+  chips.innerHTML = '<button type="button" data-pfilter="all" class="' + (state.phFilter === 'all' ? 'on' : '') + '">전체 ' + all.length + '</button>'
+    + '<button type="button" data-pfilter="star" class="' + (state.phFilter === 'star' ? 'on' : '') + '">⭐ 중요 ' + starred + '</button>';
+  var list = state.phFilter === 'star' ? all.filter(function(p){ return p.star; }) : all;
+  list.sort(function(a, b){
+    var da = photoDate(t, a), db = photoDate(t, b);
+    return String(db).localeCompare(String(da)) || ((b.ts || 0) - (a.ts || 0));
+  });
+  cnt.textContent = list.length ? list.length + '장' : '';
+  if (!list.length){
+    box.innerHTML = '<div class="empty"><b>' + (state.phFilter === 'star' ? '중요 사진이 없습니다' : '아직 사진이 없습니다') + '</b>'
+      + (state.phFilter === 'star'
+          ? '사진의 ☆를 눌러 티켓·바우처를 중요로 표시해 두면 여기서 한 번에 봅니다.'
+          : '경비·일정에 사진을 붙이거나 + 사진으로 바로 추가해 보세요.')
+      + '<button class="btn primary" type="button" data-act="addphoto">+ 사진 추가</button></div>';
+    return;
+  }
+  var groups = [], map = {};
+  list.forEach(function(p){
+    var d = photoDate(t, p) || '';
+    if (!map[d]){ map[d] = { date: d, items: [] }; groups.push(map[d]); }
+    map[d].items.push(p);
+  });
+  box.innerHTML = groups.map(function(g){
+    var idx = (t.start && g.date) ? daysBetween(t.start, g.date) + 1 : 0;
+    var lab = !g.date ? '날짜 없음' : (idx >= 1 ? idx + '일차' : '여행 밖');
+    return '<div class="dayblk"><div class="dhead"><b>' + lab + '</b><span>'
+      + esc(g.date ? dateLabel(g.date) : '날짜 없음') + '</span><em>' + g.items.length + '장</em></div>'
+      + '<div class="pgrid">' + g.items.map(function(p){
+          return '<button class="pcard" type="button" data-photo="' + esc(p.id) + '">'
+            + '<img data-photo-src="' + esc(p.id) + '" alt="">'
+            + (p.star ? '<span class="pst">★</span>' : '')
+            + '<span class="psrc">' + esc(photoSource(t, p)) + '</span>'
+            + '</button>';
+        }).join('') + '</div></div>';
+  }).join('');
+  hydratePhotos(box);
+}
+
+function openPhotoAdd(presetDate){
+  var t = trip();
+  if (!t) return;
+  var days = tripDays(t);
+  if (!days.length) days = [today()];
+  var sel = presetDate || (days.indexOf(today()) >= 0 ? today() : days[0]);
+  if (days.indexOf(sel) < 0) days.push(sel);
+  function dayOption(d){
+    var idx = t.start ? daysBetween(t.start, d) + 1 : 0;
+    return '<option value="' + esc(d) + '"' + (d === sel ? ' selected' : '') + '>'
+      + (idx >= 1 ? idx + '일차 · ' : '') + dateLabel(d) + (d === today() ? ' (오늘)' : '') + '</option>';
+  }
+  var draft = { list: [], removed: [] };
+  var html = ''
+    + '<label class="f"><span>날짜</span><select id="phDate">' + days.map(dayOption).join('') + '</select></label>'
+    + '<label class="f"><span>메모 (선택)</span><input type="text" id="phCap" maxlength="80" placeholder="예) 리조트 바우처"></label>'
+    + '<div class="f"><span>사진</span>'
+    + '<div class="pstrip" id="phStrip"></div>'
+    + '<button class="btn padd" type="button" id="phAdd">📷 사진 고르기</button>'
+    + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
+    + '<label style="display:flex;align-items:center;gap:9px;margin:8px 0 0">'
+    + '<input type="checkbox" id="phStarAll" style="width:20px;height:20px;padding:0;accent-color:var(--accent)">'
+    + '<span style="font-size:13px;color:var(--text)">⭐ 중요 (티켓·바우처) 로 표시</span></label>'
+    + '</div>'
+    + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
+    + '<button class="btn primary" type="button" id="phSave">저장</button></div>';
+
+  openSheet('사진 추가', t.name, html, function(){
+    var ed = mountPhotoEditor(draft);
+    $('phStarAll').addEventListener('change', function(){
+      var on = this.checked;
+      draft.list.forEach(function(d){ d.star = on; });
+      ed.paint();
+    });
+    $('phSave').addEventListener('click', function(){
+      if (!draft.list.length){ toast('사진을 골라 주세요'); return; }
+      var date = $('phDate').value || today();
+      var cap = $('phCap').value.trim();
+      var n = draft.list.length;
+      draft.list.forEach(function(d){
+        var id = uid('ph_');
+        t.photos.push({
+          id: id, ts: d.ts || Date.now(), src: 'photo', refId: '', date: date,
+          caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0
+        });
+        phPut(id, d.dataUrl).catch(function(){ toast('사진을 저장하지 못했습니다 · 저장 공간을 확인해 주세요'); });
+      });
+      save(); closeSheet(); renderAll();
+      toast(n + '장 추가했습니다');
+    });
+  });
 }
 
 function renderTab(){
-  var exp = state.tab === 'exp';
-  $('viewExp').classList.toggle('hide', !exp);
-  $('viewPlan').classList.toggle('hide', exp);
+  $('viewExp').classList.toggle('hide', state.tab !== 'exp');
+  $('viewPlan').classList.toggle('hide', state.tab !== 'plan');
+  $('viewPhotos').classList.toggle('hide', state.tab !== 'photos');
   var tabs = document.querySelectorAll('#tabnav button');
   for (var i = 0; i < tabs.length; i++){
     tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === state.tab);
@@ -911,7 +1609,9 @@ function renderAll(){
   renderSummary();
   renderCats();
   renderFilterLine();
-  if (state.tab === 'exp') renderExpenses(); else renderPlans();
+  if (state.tab === 'exp') renderExpenses();
+  else if (state.tab === 'plan') renderPlans();
+  else renderPhotos();
   renderTab();
 }
 
@@ -936,6 +1636,7 @@ $('sheetClose').addEventListener('click', closeSheet);
 $('backdrop').addEventListener('click', function(e){ if (e.target === $('backdrop')) closeSheet(); });
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
+  if ($('lightbox').classList.contains('show')) { hideLightbox(); return; }
   if ($('confirmBox').classList.contains('show')) { answerConfirm(false); return; }
   if ($('backdrop').classList.contains('show')) closeSheet();
 });
@@ -947,6 +1648,25 @@ function bindNum(inp, onChange){
     if (onChange) onChange();
   });
 }
+/* 달러·페소처럼 소수점 둘째 자리까지 쓰는 금액·환율 입력 */
+function bindDec(inp, onChange){
+  inp.addEventListener('input', function(){
+    var s = inp.value, intPart = '', decPart = '', dot = false;
+    for (var i = 0; i < s.length; i++){
+      var ch = s.charAt(i);
+      if (ch >= '0' && ch <= '9'){
+        if (!dot) intPart += ch;
+        else if (decPart.length < 2) decPart += ch;
+      } else if (ch === '.' && !dot){
+        dot = true;
+      }
+    }
+    var head = intPart.replace(/^0+(?=\d)/, '');
+    head = head.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    inp.value = head + (dot ? '.' + decPart : '');
+    if (onChange) onChange();
+  });
+}
 
 /* ---------------------------------------------------------------- 경비 시트 */
 function openExpense(exp, presetDate){
@@ -954,11 +1674,52 @@ function openExpense(exp, presetDate){
   if (!t){ toast('여행을 먼저 만들어 주세요'); return; }
   var isEdit = !!exp;
   var m = exp ? JSON.parse(JSON.stringify(exp)) : {
-    id: '', cat: '식비', title: '', amount: 0, vnd: 0, memo: '', date: today()
+    id: '', cat: '식비', title: '', amount: 0, orig: 0, cur: 'KRW', memo: '', date: today()
   };
-  m.fx = t.fx || DEFAULT_FX;
-  var cur = (isEdit && m.vnd) ? 'vnd' : 'krw';
+  if (!CUR[m.cur]) m.cur = m.vnd ? 'VND' : 'KRW';
+  if (m.orig == null) m.orig = m.cur === 'KRW' ? m.amount : (m.vnd || 0);
+  var cur = m.cur;
+  var rUSD = (isEdit && cur === 'USD' && m.rate) ? Number(m.rate) : rateOf(t, 'USD');
+  var rVND = (isEdit && cur === 'VND' && m.rate) ? Number(m.rate) : rateOf(t, 'VND');
+  var rPHP = (isEdit && cur === 'PHP' && m.rate) ? Number(m.rate) : rateOf(t, 'PHP');
   var defaultDate = presetDate || (m.date || today());
+
+  var FID = { KRW:'inKRW', USD:'inUSD', VND:'inVND', PHP:'inPHP' };
+  var RID = { USD:'rUSD', VND:'rVND', PHP:'rPHP' };
+  var CID = { USD:'cvUSD', VND:'cvVND', PHP:'cvPHP' };
+
+  function pane(c){
+    var off = cur === c ? '' : ' hide';
+    var val = cur === c ? fmtCurAmt(c, c === 'KRW' ? (m.amount || 0) : (m.orig || 0)) : '';
+    if (c === 'KRW'){
+      return '<div id="curKRW" class="curpane' + off + '">'
+        + '<span class="amount-wrap"><input type="text" id="inKRW" inputmode="numeric" placeholder="0" value="' + val + '"><i>원</i></span>'
+        + '</div>';
+    }
+    if (c === 'USD'){
+      return '<div id="curUSD" class="curpane' + off + '">'
+        + '<span class="amount-wrap pre"><i>$</i><input type="text" id="inUSD" inputmode="decimal" placeholder="0" value="' + val + '"></span>'
+        + '<div class="fxc"><span>1달러 =</span><input type="text" id="rUSD" inputmode="decimal" value="' + numF(rUSD, 2) + '">'
+        + '<span>원</span><b id="cvUSD">= 0원</b></div>'
+        + '</div>';
+    }
+    if (c === 'VND'){
+      return '<div id="curVND" class="curpane' + off + '">'
+        + '<span class="amount-wrap"><input type="text" id="inVND" inputmode="numeric" placeholder="0" value="' + val + '"><i>동</i></span>'
+        + '<div class="quickvnd" id="quickVND">'
+        + '<button type="button" data-vnd="100000">10만</button>'
+        + '<button type="button" data-vnd="200000">20만</button>'
+        + '<button type="button" data-vnd="500000">50만</button></div>'
+        + '<div class="fxc"><span>환율</span><input type="text" id="rVND" inputmode="numeric" value="' + numF(rVND, 0) + '">'
+        + '<span>동 = 1,000원</span><b id="cvVND">= 0원</b></div>'
+        + '</div>';
+    }
+    return '<div id="curPHP" class="curpane' + off + '">'
+      + '<span class="amount-wrap pre"><i>₱</i><input type="text" id="inPHP" inputmode="decimal" placeholder="0" value="' + val + '"></span>'
+      + '<div class="fxc"><span>1페소 =</span><input type="text" id="rPHP" inputmode="decimal" value="' + numF(rPHP, 2) + '">'
+      + '<span>원</span><b id="cvPHP">= 0원</b></div>'
+      + '</div>';
+  }
 
   var html = ''
     + '<div class="catpick" id="catPick">'
@@ -970,28 +1731,22 @@ function openExpense(exp, presetDate){
     + '<label class="f"><span>내용</span>'
     + '<input type="text" id="fxTitle" maxlength="80" placeholder="예) 담시장 점심" value="' + esc(m.title) + '"></label>'
     + '<div class="f"><span>금액</span>'
-    + '<div class="seg" id="curSeg">'
-    + '<button type="button" data-cur="krw">원 (KRW)</button>'
-    + '<button type="button" data-cur="vnd">동 (VND)</button>'
+    + '<div class="seg cur4" id="curSeg">'
+    + CUR_ORDER.map(function(c){
+        return '<button type="button" data-cur="' + c + '"><b>' + CUR[c].label + '</b><i>' + CUR[c].sub + '</i></button>';
+      }).join('')
     + '</div>'
-    + '<div id="curKrw" class="' + (cur === 'krw' ? '' : 'hide') + '">'
-    + '<span class="amount-wrap"><input type="text" id="fxAmount" inputmode="numeric" placeholder="0" value="' + (m.amount ? num(m.amount) : '') + '"><i>원</i></span>'
-    + '</div>'
-    + '<div id="curVnd" class="' + (cur === 'vnd' ? '' : 'hide') + '">'
-    + '<span class="amount-wrap"><input type="text" id="fxVnd" inputmode="numeric" placeholder="0" value="' + (m.vnd ? num(m.vnd) : '') + '"><i>동</i></span>'
-    + '<div class="quickvnd" id="quickVnd">'
-    + '<button type="button" data-vnd="100000">10만</button>'
-    + '<button type="button" data-vnd="200000">20만</button>'
-    + '<button type="button" data-vnd="500000">50만</button></div>'
-    + '<div class="fxc"><span>환율</span>'
-    + '<input type="text" id="fxRate" inputmode="numeric" value="' + num(m.fx) + '">'
-    + '<span>동 = 1,000원</span><b id="fxConv">= 0원</b></div>'
-    + '</div>'
+    + CUR_ORDER.map(pane).join('')
     + '</div>'
     + '<label class="f"><span>날짜</span>'
     + '<input type="date" id="fxDate" value="' + esc(defaultDate) + '"></label>'
     + '<label class="f"><span>메모 (선택)</span>'
     + '<textarea id="fxMemo" maxlength="300" placeholder="예) 조식 3인 포함">' + esc(m.memo) + '</textarea></label>'
+    + '<div class="f"><span>사진 (선택)</span>'
+    + '<div class="pstrip" id="phStrip"></div>'
+    + '<button class="btn padd" type="button" id="phAdd">📷 사진 추가</button>'
+    + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
+    + '</div>'
     + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
     + '<button class="btn primary" type="button" id="fxSave">저장</button></div>'
     + (isEdit ? '<button class="btn wfull danger" type="button" id="fxDel">이 경비 삭제</button>' : '');
@@ -999,21 +1754,23 @@ function openExpense(exp, presetDate){
   openSheet(isEdit ? '경비 수정' : '경비 추가', t.name, html, function(){
     var selCat = m.cat;
 
-    function conv(){
-      var v = numOr0($('fxVnd').value);
-      var r = numOr0($('fxRate').value) || (t.fx || DEFAULT_FX);
-      return r ? Math.round(v * 1000 / r) : 0;
+    function valOf(c){ var el = $(FID[c]); return el ? numVal(el.value) : 0; }
+    function rateNow(c){
+      if (c === 'KRW') return 1;
+      var el = $(RID[c]);
+      var v = el ? numVal(el.value) : 0;
+      return v > 0 ? v : (c === 'USD' ? rUSD : c === 'VND' ? rVND : rPHP);
     }
-    function paintConv(){
-      var el = $('fxConv'); if (el) el.textContent = '= ' + fmtWon(conv());
-    }
-    function paintCur(){
-      $('curSeg').querySelectorAll('button').forEach(function(b){
-        b.classList.toggle('on', b.getAttribute('data-cur') === cur);
+    function krwNow(c){ return convToKrw(c, valOf(c), rateNow(c)); }
+
+    function paint(){
+      CUR_ORDER.forEach(function(c){
+        var p = $('cur' + c); if (p) p.classList.toggle('hide', c !== cur);
+        var b = document.querySelector('#curSeg button[data-cur="' + c + '"]');
+        if (b) b.classList.toggle('on', c === cur);
+        var cv = $(CID[c]);
+        if (cv) cv.textContent = '= ' + fmtWon(convToKrw(c, valOf(c), rateNow(c)));
       });
-      $('curKrw').classList.toggle('hide', cur !== 'krw');
-      $('curVnd').classList.toggle('hide', cur !== 'vnd');
-      paintConv();
     }
 
     $('catPick').addEventListener('click', function(e){
@@ -1025,55 +1782,66 @@ function openExpense(exp, presetDate){
     $('curSeg').addEventListener('click', function(e){
       var b = e.target.closest('button[data-cur]'); if (!b) return;
       var next = b.getAttribute('data-cur');
-      if (next === cur) return;
-      var r = numOr0($('fxRate').value) || (t.fx || DEFAULT_FX);
-      if (next === 'vnd'){
-        var krw = numOr0($('fxAmount').value);
-        if (krw && !numOr0($('fxVnd').value)) $('fxVnd').value = num(Math.round(krw * r / 1000));
-      } else {
-        var v = numOr0($('fxVnd').value);
-        if (v) $('fxAmount').value = num(conv());
-      }
+      if (next === cur || !CUR[next]) return;
+      var krw = krwNow(cur);
+      var el = $(FID[next]);
+      if (el && !(numVal(el.value) > 0) && krw > 0) el.value = fmtCurAmt(next, fromKrw(next, krw, rateNow(next)));
       cur = next;
-      paintCur();
+      paint();
     });
 
-    bindNum($('fxAmount'), null);
-    bindNum($('fxVnd'), paintConv);
-    bindNum($('fxRate'), paintConv);
-    paintCur();
+    bindNum($('inKRW'), null);
+    bindNum($('inVND'), paint);
+    bindDec($('inUSD'), paint);
+    bindDec($('inPHP'), paint);
+    bindNum($('rVND'), paint);
+    bindDec($('rUSD'), paint);
+    bindDec($('rPHP'), paint);
 
-    $('quickVnd').addEventListener('click', function(e){
+    $('quickVND').addEventListener('click', function(e){
       var b = e.target.closest('button[data-vnd]'); if (!b) return;
-      $('fxVnd').value = num(Number(b.getAttribute('data-vnd')) * 1000);
-      paintConv();
+      $('inVND').value = num(Number(b.getAttribute('data-vnd')) || 0);
+      paint();
     });
+
+    paint();
+
+    var draft = { list: [], removed: [] };
+    photosOf(t, 'exp', m.id || '__none__').forEach(function(p){
+      draft.list.push({ id: p.id, star: !!p.star, isNew: false });
+    });
+    mountPhotoEditor(draft);
 
     $('fxSave').addEventListener('click', function(){
       var title = $('fxTitle').value.trim();
       if (!title){ toast('내용을 입력하세요'); $('fxTitle').focus(); return; }
-      var amount = 0, vnd = 0;
-      if (cur === 'vnd'){
-        vnd = numOr0($('fxVnd').value);
-        var r = numOr0($('fxRate').value);
-        if (!vnd){ toast('금액(동)을 입력하세요'); $('fxVnd').focus(); return; }
-        if (!r){ toast('환율을 입력하세요'); $('fxRate').focus(); return; }
-        amount = Math.round(vnd * 1000 / r);
-        t.fx = r;
-      } else {
-        amount = numOr0($('fxAmount').value);
-        if (!amount){ toast('금액을 입력하세요'); $('fxAmount').focus(); return; }
+      var v = valOf(cur);
+      if (!(v > 0)){
+        toast(cur === 'KRW' ? '금액을 입력하세요' : CUR[cur].label + ' 금액을 입력하세요');
+        if ($(FID[cur])) $(FID[cur]).focus();
+        return;
       }
+      var rate = cur === 'KRW' ? 1 : rateNow(cur);
+      if (cur !== 'KRW' && !(rate > 0)){ toast('환율을 입력하세요'); if ($(RID[cur])) $(RID[cur]).focus(); return; }
+      var krw = convToKrw(cur, v, rate);
+      if (!(krw > 0)){ toast('환율을 확인해 주세요'); return; }
+      if (cur === 'USD') t.fxUSD = rate;
+      else if (cur === 'PHP') t.fxPHP = rate;
+      else if (cur === 'VND') t.fx = Math.round(rate);
       var payload = {
         id: m.id || uid('e_'),
         ts: m.ts || Date.now(),
         date: $('fxDate').value || today(),
         cat: selCat,
         title: title,
-        amount: amount,
-        vnd: cur === 'vnd' ? vnd : 0,
+        cur: cur,
+        orig: roundCur(cur, v),
+        amount: krw,
+        rate: cur === 'KRW' ? 1 : rate,
+        vnd: cur === 'VND' ? Math.round(v) : 0,
         memo: $('fxMemo').value.trim()
       };
+      payload.photoIds = applyPhotoDraft(t, 'exp', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
         for (var i = 0; i < t.expenses.length; i++) if (t.expenses[i].id === payload.id) idx = i;
@@ -1090,6 +1858,7 @@ function openExpense(exp, presetDate){
         var nm = $('fxTitle').value.trim();
         askConfirm((nm ? '「' + nm + '」 경비를' : '이 경비를') + ' 삭제할까요?', '삭제').then(function(ok){
           if (!ok) return;
+          dropRefPhotos(t, 'exp', m.id);
           t.expenses = t.expenses.filter(function(x){ return x.id !== m.id; });
           save(); closeSheet(); renderAll();
           toast('경비를 삭제했습니다');
@@ -1125,6 +1894,11 @@ function openPlan(plan, presetDate){
     + '</div>'
     + '<label class="f"><span>일정</span><input type="text" id="fpTitle" maxlength="80" placeholder="예) 모벤픽 체크인" value="' + esc(m.title) + '"></label>'
     + '<label class="f"><span>메모 (선택)</span><textarea id="fpMemo" maxlength="300" placeholder="예) 15:00 체크인">' + esc(m.memo) + '</textarea></label>'
+    + '<div class="f"><span>사진 (선택)</span>'
+    + '<div class="pstrip" id="phStrip"></div>'
+    + '<button class="btn padd" type="button" id="phAdd" aria-label="사진 추가">📷 티켓·사진 추가</button>'
+    + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
+    + '</div>'
     + '<label class="f" style="flex-direction:row;align-items:center;gap:9px">'
     + '<input type="checkbox" id="fpDone" style="width:20px;height:20px;padding:0;accent-color:var(--accent)"' + (m.done ? ' checked' : '') + '>'
     + '<span style="font-size:13px;color:var(--text)">완료한 일정</span></label>'
@@ -1133,6 +1907,12 @@ function openPlan(plan, presetDate){
     + (isEdit ? '<button class="btn wfull danger" type="button" id="fpDel">이 일정 삭제</button>' : '');
 
   openSheet(isEdit ? '일정 수정' : '일정 추가', t.name, html, function(){
+    var draft = { list: [], removed: [] };
+    photosOf(t, 'plan', m.id || '__none__').forEach(function(p){
+      draft.list.push({ id: p.id, star: !!p.star, isNew: false });
+    });
+    mountPhotoEditor(draft);
+
     $('fpSave').addEventListener('click', function(){
       var title = $('fpTitle').value.trim();
       if (!title){ toast('일정을 입력하세요'); $('fpTitle').focus(); return; }
@@ -1145,6 +1925,7 @@ function openPlan(plan, presetDate){
         memo: $('fpMemo').value.trim(),
         done: $('fpDone').checked
       };
+      payload.photoIds = applyPhotoDraft(t, 'plan', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
         for (var i = 0; i < t.plans.length; i++) if (t.plans[i].id === payload.id) idx = i;
@@ -1160,6 +1941,7 @@ function openPlan(plan, presetDate){
         var nm = $('fpTitle').value.trim();
         askConfirm((nm ? '「' + nm + '」 일정을' : '이 일정을') + ' 삭제할까요?', '삭제').then(function(ok){
           if (!ok) return;
+          dropRefPhotos(t, 'plan', m.id);
           t.plans = t.plans.filter(function(x){ return x.id !== m.id; });
           save(); closeSheet(); renderAll();
           toast('일정을 삭제했습니다');
@@ -1171,7 +1953,7 @@ function openPlan(plan, presetDate){
 
 /* ---------------------------------------------------------------- 여행 시트 */
 function openTrip(t, isNew){
-  var m = t || { id:'', name:'', start: today(), end: today(), people: 3, budget: 0, fx: DEFAULT_FX };
+  var m = t || { id:'', name:'', start: today(), end: today(), people: 3, budget: 0, fx: DEFAULT_FX, fxUSD: DEFAULT_FX_USD, fxPHP: DEFAULT_FX_PHP };
   var html = ''
     + '<label class="f"><span>여행 이름</span>'
     + '<input type="text" id="ftName" maxlength="40" placeholder="예) 나트랑 가족여행" value="' + esc(m.name) + '"></label>'
@@ -1184,7 +1966,11 @@ function openTrip(t, isNew){
     + '<label class="f"><span>예산 (원 · 선택)</span>'
     + '<span class="amount-wrap"><input type="text" id="ftBudget" inputmode="numeric" placeholder="0" value="' + (m.budget ? num(m.budget) : '') + '"><i>원</i></span></label>'
     + '</div>'
-    + '<label class="f"><span>환율 (1,000원당 동)</span>'
+    + '<div class="frow">'
+    + '<label class="f"><span>환율 · 1달러 (원)</span><input type="text" id="ftFxUsd" inputmode="decimal" value="' + numF(m.fxUSD || DEFAULT_FX_USD, 2) + '"></label>'
+    + '<label class="f"><span>환율 · 1페소 (원)</span><input type="text" id="ftFxPhp" inputmode="decimal" value="' + numF(m.fxPHP || DEFAULT_FX_PHP, 2) + '"></label>'
+    + '</div>'
+    + '<label class="f"><span>환율 · 1,000원당 동(VND)</span>'
     + '<span class="amount-wrap"><input type="text" id="ftFx" inputmode="numeric" value="' + num(m.fx || DEFAULT_FX) + '"><i>동</i></span></label>'
     + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
     + '<button class="btn primary" type="button" id="ftSave">저장</button></div>'
@@ -1193,6 +1979,8 @@ function openTrip(t, isNew){
   openSheet(isNew ? '새 여행' : '여행 수정', isNew ? '여행 이름과 날짜를 정해 주세요' : m.name, html, function(){
     bindNum($('ftBudget'), null);
     bindNum($('ftFx'), null);
+    bindDec($('ftFxUsd'), null);
+    bindDec($('ftFxPhp'), null);
 
     $('ftSave').addEventListener('click', function(){
       var name = $('ftName').value.trim();
@@ -1201,6 +1989,8 @@ function openTrip(t, isNew){
       var end = $('ftEnd').value || start;
       if (start && end && end < start){ toast('종료일이 시작일보다 빠릅니다'); return; }
       var fx = numOr0($('ftFx').value) || DEFAULT_FX;
+      var fxUSD = numVal($('ftFxUsd').value) || DEFAULT_FX_USD;
+      var fxPHP = numVal($('ftFxPhp').value) || DEFAULT_FX_PHP;
       var payload = {
         id: m.id || uid('t_'),
         name: name,
@@ -1208,7 +1998,9 @@ function openTrip(t, isNew){
         end: end,
         people: numOr0($('ftPeople').value),
         budget: numOr0($('ftBudget').value),
-        fx: fx
+        fx: fx,
+        fxUSD: fxUSD,
+        fxPHP: fxPHP
       };
       if (isNew){
         payload.expenses = [];
@@ -1222,6 +2014,7 @@ function openTrip(t, isNew){
           var keep = D.trips[idx];
           keep.name = payload.name; keep.start = payload.start; keep.end = payload.end;
           keep.people = payload.people; keep.budget = payload.budget; keep.fx = payload.fx;
+          keep.fxUSD = payload.fxUSD; keep.fxPHP = payload.fxPHP;
         }
       }
       save(); closeSheet(); renderAll();
@@ -1232,6 +2025,7 @@ function openTrip(t, isNew){
       $('ftDel').addEventListener('click', function(){
         askConfirm('「' + ($('ftName').value.trim() || m.name) + '」 여행과 그 안의 경비·일정을 모두 지울까요?', '삭제').then(function(ok){
           if (!ok) return;
+          (m.photos || []).forEach(function(p){ phDel(p.id); });
           D.trips = D.trips.filter(function(x){ return x.id !== m.id; });
           if (D.current === m.id) D.current = D.trips.length ? D.trips[0].id : null;
           save(); closeSheet(); renderAll();
@@ -1257,13 +2051,21 @@ function exportCsv(){
   var t = trip();
   if (!t){ toast('여행이 없습니다'); return; }
   if (!t.expenses.length){ toast('내보낼 경비가 없습니다'); return; }
-  var rows = [['날짜','분류','내용','금액(원)','동(VND)','메모']];
+  var rows = [['날짜','분류','내용','금액(원)','통화','원금액','환율','메모']];
   var total = 0;
   t.expenses.slice().sort(function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); }).forEach(function(e){
     total += Number(e.amount) || 0;
-    rows.push([e.date || '', e.cat || '', e.title || '', String(e.amount || 0), e.vnd ? String(e.vnd) : '', String(e.memo || '').replace(/\r?\n/g, ' ')]);
+    var cur = CUR[e.cur] ? e.cur : 'KRW';
+    rows.push([
+      e.date || '', e.cat || '', e.title || '',
+      String(Math.round(Number(e.amount) || 0)),
+      CUR[cur].code,
+      String(roundCur(cur, e.orig || 0)),
+      cur === 'KRW' ? '' : rateLabel(cur, e.rate),
+      String(e.memo || '').replace(/\r?\n/g, ' ')
+    ]);
   });
-  rows.push(['합계', '', '', String(total), '', '']);
+  rows.push(['합계', '', '', String(total), '', '', '', '']);
   var csv = rows.map(function(r){
     return r.map(function(cell){
       var s = String(cell);
@@ -1274,9 +2076,24 @@ function exportCsv(){
   toast('CSV로 내보냈습니다');
 }
 
-function backupJson(){
-  download(JSON.stringify(D, null, 2), 'travel-backup-' + today() + '.json', 'application/json');
-  toast('JSON 백업 파일을 내려받았습니다');
+function backupJson(withPhotos){
+  if (!withPhotos){
+    download(JSON.stringify(D, null, 2), 'travel-backup-' + today() + '.json', 'application/json');
+    toast('JSON 백업 파일을 내려받았습니다 (사진 원본 제외)');
+    return;
+  }
+  var ids = [];
+  D.trips.forEach(function(t){
+    (t.photos || []).forEach(function(p){ if (ids.indexOf(p.id) < 0) ids.push(p.id); });
+  });
+  toast('사진 담는 중…', 1600);
+  Promise.all(ids.map(function(id){ return phGet(id); })).then(function(urls){
+    var map = {};
+    ids.forEach(function(id, i){ if (urls[i]) map[id] = urls[i]; });
+    var out = { app: 'travel', v: D.v, exported: today(), data: D, photos: map };
+    download(JSON.stringify(out), 'travel-backup-photos-' + today() + '.json', 'application/json');
+    toast('사진 ' + Object.keys(map).length + '장까지 백업했습니다');
+  });
 }
 
 function restoreJson(file){
@@ -1284,10 +2101,14 @@ function restoreJson(file){
   reader.onload = function(){
     var parsed = null;
     try { parsed = JSON.parse(String(reader.result)); } catch (e) { toast('JSON 파일을 읽을 수 없습니다'); return; }
-    if (!parsed || !Array.isArray(parsed.trips)){ toast('travel 백업 파일이 아닙니다'); return; }
+    var data = (parsed && parsed.data) ? parsed.data : parsed;
+    if (!data || !Array.isArray(data.trips)){ toast('travel 백업 파일이 아닙니다'); return; }
     askConfirm('백업 파일의 내용으로 바꿉니다. 지금 기기에 있는 경비·일정은 사라집니다.', '복원').then(function(ok){
       if (!ok) return;
-      D = normalize(parsed);
+      D = normalize(data);
+      if (parsed && parsed.photos && typeof parsed.photos === 'object'){
+        Object.keys(parsed.photos).forEach(function(id){ phPut(id, parsed.photos[id]); });
+      }
       save(); renderAll();
       toast('백업을 복원했습니다');
     });
@@ -1307,10 +2128,11 @@ function openMenu(){
     + (t ? '<button type="button" data-act="edittrip"><span class="mi">✏️</span>여행 정보 수정<span class="ms">' + esc(t.name) + '</span></button>' : '')
     + '<button type="button" data-act="newtrip"><span class="mi">＋</span>새 여행 추가</button>'
     + '<button type="button" data-act="csv"><span class="mi">📄</span>경비 CSV 내보내기<span class="ms">이 여행</span></button>'
-    + '<button type="button" data-act="backup"><span class="mi">💾</span>JSON 백업<span class="ms">전체</span></button>'
+    + '<button type="button" data-act="backup"><span class="mi">💾</span>JSON 백업<span class="ms">사진 원본 제외</span></button>'
+    + '<button type="button" data-act="backupall"><span class="mi">🖼️</span>JSON 백업 (사진 포함)<span class="ms">용량 큼</span></button>'
     + '<label for="fileJson"><span class="mi">📥</span>JSON 복원</label>'
     + '</div>';
-  openSheet('더보기', '경비·일정은 이 기기에만 저장됩니다', h);
+  openSheet('더보기', '경비·일정·사진은 이 기기에만 저장됩니다', h);
 }
 
 /* ---------------------------------------------------------------- 이벤트 */
@@ -1319,6 +2141,18 @@ document.addEventListener('click', function(e){
 
   el = e.target.closest('[data-close]');
   if (el){ closeSheet(); return; }
+
+  if (e.target === $('lightbox')){ hideLightbox(); return; }
+
+  el = e.target.closest('[data-photo]');
+  if (el){ openPhotoById(el.getAttribute('data-photo')); return; }
+
+  el = e.target.closest('[data-pfilter]');
+  if (el){
+    state.phFilter = el.getAttribute('data-pfilter') === 'star' ? 'star' : 'all';
+    renderPhotos();
+    return;
+  }
 
   el = e.target.closest('#tabnav button');
   if (el){
@@ -1377,7 +2211,9 @@ document.addEventListener('click', function(e){
     else if (act === 'addplan'){ openPlan(null, el.getAttribute('data-date') || undefined); }
     else if (act === 'clearfilter'){ state.cat = null; renderCats(); renderFilterLine(); renderExpenses(); }
     else if (act === 'csv'){ exportCsv(); closeSheet(); }
-    else if (act === 'backup'){ backupJson(); closeSheet(); }
+    else if (act === 'backup'){ backupJson(false); closeSheet(); }
+    else if (act === 'backupall'){ backupJson(true); closeSheet(); }
+    else if (act === 'addphoto'){ openPhotoAdd(); }
     return;
   }
 });
@@ -1385,6 +2221,10 @@ document.addEventListener('click', function(e){
 $('btnMore').addEventListener('click', openMenu);
 $('btnAddExp').addEventListener('click', function(){ openExpense(null); });
 $('btnAddPlan').addEventListener('click', function(){ openPlan(null); });
+$('btnAddPhoto').addEventListener('click', function(){ openPhotoAdd(); });
+$('lbClose').addEventListener('click', hideLightbox);
+$('lbStar').addEventListener('click', function(){ if (LB.opt && LB.opt.onStar) LB.opt.onStar(); });
+$('lbDel').addEventListener('click', function(){ if (LB.opt && LB.opt.onDel) LB.opt.onDel(); });
 
 // 일정 본문 키보드 접근
 document.addEventListener('keydown', function(e){
