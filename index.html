@@ -1303,7 +1303,7 @@ function applyPhotoDraft(t, src, refId, date, draft){
       ids.push(id);
       addPhotoRecord(t, {
         id: id, ts: d.ts || Date.now(), src: src, refId: refId, date: date,
-        caption: '', star: !!d.star, w: d.w || 0, h: d.h || 0
+        caption: '', star: !!d.star, w: d.w || 0, h: d.h || 0, by: storedUser() || ''
       }, d.dataUrl);
     } else {
       ids.push(d.id);
@@ -1854,7 +1854,7 @@ function openPhotoAdd(presetDate){
         var id = uid('ph_');
         addPhotoRecord(t, {
           id: id, ts: d.ts || Date.now(), src: 'photo', refId: '', date: date,
-          caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0
+          caption: cap, star: !!d.star, w: d.w || 0, h: d.h || 0, by: storedUser() || ''
         }, d.dataUrl);
       });
       save(); closeSheet(); renderAll();
@@ -2113,6 +2113,7 @@ function openExpense(exp, presetDate){
         vnd: cur === 'VND' ? Math.round(v) : 0,
         memo: $('fxMemo').value.trim()
       };
+      if (storedUser()) payload.by = storedUser();
       payload.photoIds = applyPhotoDraft(t, 'exp', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
@@ -2197,6 +2198,7 @@ function openPlan(plan, presetDate){
         memo: $('fpMemo').value.trim(),
         done: $('fpDone').checked
       };
+      if (storedUser()) payload.by = storedUser();
       payload.photoIds = applyPhotoDraft(t, 'plan', payload.id, payload.date, draft);
       if (isEdit){
         var idx = -1;
@@ -3092,7 +3094,7 @@ document.addEventListener('click', function(e){
   if (el){
     var t1 = trip();
     var p = t1 && findPlan(t1, el.getAttribute('data-toggle'));
-    if (p){ p.done = !p.done; save(); renderPlans(); }
+    if (p){ p.done = !p.done; if (storedUser()) p.by = storedUser(); save(); renderPlans(); }
     return;
   }
 
