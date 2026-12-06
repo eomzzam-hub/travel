@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-15">
+<meta name="app-build" content="20261206-16">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -194,6 +194,8 @@
   .sectionhead b{font-size:13.5px;font-weight:800;letter-spacing:-.01em;}
   .sectionhead .cnt{font-size:11.5px;color:var(--faint);font-weight:700;font-variant-numeric:tabular-nums;}
   .btn.small{font-size:12px;font-weight:800;padding:7px 12px;border-radius:10px;}
+  .sectionhead .shacts{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+  .copybtn.done{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
 
   .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
   .daygrp{border-bottom:1px solid var(--line2);}
@@ -214,10 +216,11 @@
   .row:active{background:var(--panel2);}
   .catdot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;}
   .row .main{flex:1 1 auto;min-width:0;}
+  /* 경비 내용은 두 줄까지 — 두 줄로 적은 경비는 첫 화면 목록에서도 두 줄로 보인다 */
   .row .t{
-    display:block;
-    font-size:14px;font-weight:800;letter-spacing:-.01em;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+    font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.3;
+    white-space:pre-line;overflow-wrap:anywhere;overflow:hidden;
   }
   .row .m{
     display:block;
@@ -331,6 +334,8 @@
   }
   .f select{background-image:none;}
   .f textarea{resize:vertical;min-height:58px;line-height:1.45;}
+  /* 경비 「내용」 — 두 줄 고정(엔터는 한 번까지). 스크롤 없이 두 줄이 다 보이게 높이를 맞춘다. */
+  .f textarea.two{resize:none;height:71px;min-height:71px;overflow:hidden;white-space:pre-wrap;}
   .f input[type="checkbox"]{
     appearance:auto;-webkit-appearance:auto;width:20px;height:20px;padding:0;
     border:0;background:transparent;accent-color:var(--accent);flex:0 0 auto;
@@ -626,7 +631,10 @@
   <section id="viewPlan" class="hide">
     <div class="sectionhead">
       <span class="shl"><b>일정</b><span class="cnt" id="planCount"></span></span>
-      <button class="btn primary small" id="btnAddPlan" type="button">+ 일정</button>
+      <span class="shacts">
+        <button class="btn small copybtn hide" id="btnCopyPlan" type="button">📋 일정 복사</button>
+        <button class="btn primary small" id="btnAddPlan" type="button">+ 일정</button>
+      </span>
     </div>
     <div id="planList"></div>
   </section>
@@ -952,6 +960,20 @@ function daysBetween(a, b){
   if (!x || !y) return 0;
   return Math.round((y - x) / 86400000);
 }
+/* 경비 「내용」은 두 줄까지 — 엔터는 한 번만, 붙여넣기로 여러 줄이 와도 두 줄만 남긴다. */
+function twoLine(v){
+  return String(v == null ? '' : v).replace(/\r\n?/g, '\n').split('\n').slice(0, 2).join('\n');
+}
+/* 저장하는 내용 — 두 줄까지만, 줄 앞뒤 공백은 지우고 끝의 빈 줄은 버린다. */
+function titleClean(v){
+  var lines = twoLine(v).split('\n');
+  for (var i = 0; i < lines.length; i++) lines[i] = lines[i].replace(/[ \t\u00a0]+$/, '').replace(/^[ \t\u00a0]+/, '');
+  while (lines.length > 1 && !lines[lines.length - 1]) lines.pop();
+  return lines.join('\n').trim();
+}
+/* 화면·토스트처럼 한 줄로만 쓰는 곳에 쓸 내용(줄바꿈은 띄어쓰기로) */
+function oneLine(v){ return String(v == null ? '' : v).replace(/\s*\n\s*/g, ' ').trim(); }
+
 function tripDays(t){
   var out = [];
   if (!t || !t.start) return out;
@@ -1267,13 +1289,13 @@ function photoDate(t, p){
 function photoSource(t, p){
   if (p.src === 'exp'){
     var e = findExp(t, p.refId);
-    return e ? '💸 ' + e.cat + ' · ' + e.title : '💸 경비';
+    return e ? '💸 ' + e.cat + ' · ' + oneLine(e.title) : '💸 경비';
   }
   if (p.src === 'plan'){
     var q = findPlan(t, p.refId);
     if (!q) return '🗓️ 일정';
     var idx = t.start ? daysBetween(t.start, q.date) + 1 : 0;
-    return '🗓️ ' + (idx >= 1 ? idx + '일차 · ' : '') + q.title;
+    return '🗓️ ' + (idx >= 1 ? idx + '일차 · ' : '') + oneLine(q.title);
   }
   return '📷 직접 추가';
 }
@@ -1745,6 +1767,8 @@ function renderPlans(){
   var t = trip();
   var box = $('planList');
   var cnt = $('planCount');
+  var cbtn = $('btnCopyPlan');
+  if (cbtn) cbtn.classList.toggle('hide', !(t && (t.plans || []).length));
   if (!t){
     box.innerHTML = '<div class="empty"><b>여행이 없습니다</b>새 여행을 만들면 일정을 짤 수 있어요.'
       + '<button class="btn primary" type="button" data-act="newtrip">+ 새 여행</button></div>';
@@ -1821,6 +1845,110 @@ function renderPlans(){
     return h;
   }).join('');
   hydratePhotos(box);
+}
+
+/* ---------------------------------------------------------------- 일정 복사
+   일정 탭의 「📋 일정 복사」 — 지금 여행의 일정을 카톡에 그대로 붙일 수 있는 글로 만든다.
+   날짜 오름차순 · 같은 날은 시각 순(시각 없는 일정은 뒤), 장소가 있으면 「 — 장소」,
+   메모는 넣지 않는다(길어짐 방지). 완료한 일정은 앞에 ✔ 를 붙인다. */
+function mdDot(s){
+  var d = parseISO(s);
+  return d ? (d.getMonth() + 1) + '.' + d.getDate() : '';
+}
+function mdWd(s){
+  var d = parseISO(s);
+  return d ? (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')' : String(s || '');
+}
+
+function planCopyText(t){
+  if (!t) return '';
+  var lines = [];
+  var head = '[' + (t.name || '여행') + ']';
+  var s = parseISO(t.start), e = parseISO(t.end);
+  if (s){
+    head += ' ' + mdDot(t.start) + '(' + WD[s.getDay()] + ')';
+    if (e && t.end !== t.start) head += '~' + mdDot(t.end) + '(' + WD[e.getDay()] + ')';
+  }
+  if (Number(t.people) > 0) head += ' · ' + Number(t.people) + '인';
+  lines.push(head);
+
+  var map = {};
+  (t.plans || []).forEach(function(p){
+    var d = p.date || t.start || '';
+    if (!d) return;
+    (map[d] = map[d] || []).push(p);
+  });
+
+  Object.keys(map).sort().forEach(function(d){
+    var items = map[d].slice().sort(function(a, b){
+      return String(timeHM(a.time) || '99:99').localeCompare(String(timeHM(b.time) || '99:99'));
+    });
+    var idx = t.start ? daysBetween(t.start, d) + 1 : 0;
+    lines.push('');
+    lines.push('▪ ' + (idx >= 1 ? idx + '일차 ' : '여행 밖 ') + mdWd(d));
+    items.forEach(function(p){
+      var tm = timeHM(p.time);
+      var row = '· ' + (p.done ? '✔ ' : '') + (tm || '(시각없음)') + ' ' + oneLine(p.title);
+      if (p.place) row += ' — ' + oneLine(p.place);
+      lines.push(row);
+    });
+  });
+  return lines.join('\n');
+}
+
+/* 클립보드에 넣기 — 최신 API 가 막히는 환경(카톡 인앱·구형 웹뷰)은 옛 방식으로 한 번 더 */
+function copyToClipboard(text){
+  return new Promise(function(resolve){
+    var clip = (typeof navigator !== 'undefined' && navigator) ? navigator.clipboard : null;
+    if (clip && clip.writeText){
+      try{
+        clip.writeText(text).then(function(){ resolve(true); }, function(){ resolve(copyByTextarea(text)); });
+        return;
+      } catch (e) { /* 아래 폴백으로 */ }
+    }
+    resolve(copyByTextarea(text));
+  });
+}
+
+function copyByTextarea(text){
+  try{
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-1000px';
+    ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    try { ta.focus(); } catch (e) {}
+    try { ta.select(); } catch (e) {}
+    try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+    var ok = document.execCommand ? document.execCommand('copy') : false;
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e){
+    return false;
+  }
+}
+
+var copyPlanTimer = null;
+function copyPlanList(btn){
+  var t = trip();
+  if (!t || !(t.plans || []).length){ toast('복사할 일정이 없습니다'); return; }
+  var text = planCopyText(t);
+  copyToClipboard(text).then(function(ok){
+    if (!ok){ toast('복사하지 못했습니다 · 화면을 길게 눌러 복사해 주세요', 3000); return; }
+    toast('일정을 복사했습니다 · 카톡에 붙여넣으세요', 2800);
+    if (!btn) return;
+    btn.textContent = '복사됨 ✓';
+    btn.classList.add('done');
+    clearTimeout(copyPlanTimer);
+    copyPlanTimer = setTimeout(function(){
+      btn.textContent = '📋 일정 복사';
+      btn.classList.remove('done');
+      copyPlanTimer = null;
+    }, 2000);
+  });
 }
 
 /* ---------------------------------------------------------------- 사진 화면
@@ -2315,7 +2443,7 @@ function openExpense(exp, presetDate){
       }).join('')
     + '</div>'
     + '<label class="f"><span>내용</span>'
-    + '<input type="text" id="fxTitle" maxlength="80" placeholder="예) 담시장 점심" value="' + esc(m.title) + '"></label>'
+    + '<textarea class="two" id="fxTitle" rows="2" maxlength="80" placeholder="예) 담시장 점심">' + esc(m.title) + '</textarea></label>'
     + '<div class="f"><span>금액</span>'
     + '<div class="seg curseg" id="curSeg">'
     + order.map(function(c){
@@ -2395,6 +2523,28 @@ function openExpense(exp, presetDate){
 
     paint();
 
+    /* 내용 두 줄 — 엔터는 한 번만. 둘째 줄이 이미 있으면 더 내려가지 않는다.
+       붙여넣기로 여러 줄이 들어와도 두 줄까지만 남긴다. */
+    var ti = $('fxTitle');
+    if (ti){
+      ti.value = m.title == null ? '' : String(m.title);      // 열 때는 저장된 두 줄 그대로
+      ti.addEventListener('keydown', function(ev){
+        if (ev.key !== 'Enter' || ev.isComposing) return;
+        if (String(ti.value).indexOf('\n') < 0) return;      // 첫 엔터는 그대로 두 줄이 된다
+        ev.preventDefault();
+        toast('내용은 두 줄까지 쓸 수 있습니다', 1600);
+      });
+      ti.addEventListener('input', function(){
+        var v = ti.value, w = twoLine(v);
+        if (w === v) return;
+        var pos = typeof ti.selectionStart === 'number' ? ti.selectionStart : 0;
+        var cut = v.length - w.length;
+        ti.value = w;
+        try { ti.selectionStart = ti.selectionEnd = Math.max(0, pos - cut); } catch (e) {}
+        toast('내용은 두 줄까지 쓸 수 있습니다', 1600);
+      });
+    }
+
     var draft = { list: [], removed: [] };
     photosOf(t, 'exp', m.id || '__none__').forEach(function(p){
       draft.list.push({ id: p.id, star: !!p.star, isNew: false });
@@ -2402,7 +2552,7 @@ function openExpense(exp, presetDate){
     mountPhotoEditor(draft);
 
     $('fxSave').addEventListener('click', function(){
-      var title = $('fxTitle').value.trim();
+      var title = titleClean($('fxTitle').value);
       if (!title){ toast('내용을 입력하세요'); $('fxTitle').focus(); return; }
       var v = valOf(cur);
       if (!(v > 0)){
@@ -2450,7 +2600,7 @@ function openExpense(exp, presetDate){
 
     if (isEdit){
       $('fxDel').addEventListener('click', function(){
-        var nm = $('fxTitle').value.trim();
+        var nm = oneLine($('fxTitle').value);
         askConfirm((nm ? '「' + nm + '」 경비를' : '이 경비를') + ' 삭제할까요?', '삭제').then(function(ok){
           if (!ok) return;
           dropRefPhotos(t, 'exp', m.id);
@@ -3512,6 +3662,7 @@ $('btnMore').addEventListener('click', openMenu);
 $('btnAddExp').addEventListener('click', function(){ openExpense(null); });
 $('btnAddPlan').addEventListener('click', function(){ openPlan(null); });
 $('btnAddPhoto').addEventListener('click', function(){ openPhotoAdd(); });
+$('btnCopyPlan').addEventListener('click', function(){ copyPlanList(this); });
 $('lbClose').addEventListener('click', function(){ hideLightbox(); });
 $('lbSave').addEventListener('click', function(){
   var o = LB.opt;
