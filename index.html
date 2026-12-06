@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-7">
+<meta name="app-build" content="20261206-8">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -2480,12 +2480,24 @@ function guard(p){
     throw netFail();
   });
 }
+/* 응답이 안 오면 그대로 멈춰 서지 않게 스스로 끊는다 (멈춘 채로 두면 그 뒤 저장이 영영 안 나간다) */
+function fetchTimed(url, opts, ms){
+  var o = {};
+  for (var k in opts) if (Object.prototype.hasOwnProperty.call(opts, k)) o[k] = opts[k];
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  if (ctl) o.signal = ctl.signal;
+  var timer = null;
+  var p = fetch(url, o);
+  if (ctl) timer = setTimeout(function(){ try { ctl.abort(); } catch (e) {} }, ms || 20000);
+  return p.then(function(res){ if (timer) clearTimeout(timer); return res; },
+                function(err){ if (timer) clearTimeout(timer); throw err; });
+}
 function apiGet(action){
   var url = API_URL + (API_URL.indexOf('?') >= 0 ? '&' : '?')
     + 'action=' + encodeURIComponent(action)
     + '&pin=' + encodeURIComponent(SYNC.pin)
     + '&user=' + encodeURIComponent(storedUser());
-  return guard(fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' }).then(readJson));
+  return guard(fetchTimed(url, { method: 'GET', redirect: 'follow', cache: 'no-store' }, 20000).then(readJson));
 }
 function apiPost(action, payload){
   var body = { pin: SYNC.pin, action: action, user: storedUser() };
@@ -2494,13 +2506,13 @@ function apiPost(action, payload){
       if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
     }
   }
-  return guard(fetch(API_URL, {
+  return guard(fetchTimed(API_URL, {
     method: 'POST',
     redirect: 'follow',
     cache: 'no-store',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // CORS preflight 를 피한다
     body: JSON.stringify(body)
-  }).then(readJson));
+  }, 25000).then(readJson));
 }
 function api(action, arg){
   if (action === 'getData') return apiGet('getData');
