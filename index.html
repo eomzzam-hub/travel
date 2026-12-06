@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-4">
+<meta name="app-build" content="20261206-5">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -2280,6 +2280,7 @@ function openTrip(t, isNew){
       if (isNew){
         payload.expenses = [];
         payload.plans = [];
+        payload.photos = [];
         D.trips.push(payload);
         D.current = payload.id;
       } else {
@@ -2688,6 +2689,7 @@ function applyServer(j, boot){
       });
     return;
   }
+  SYNC.base = clone(server);
   adopt(server);
   setSync(true);
 }
@@ -2755,9 +2757,9 @@ function collectOps(base, now){
 
     var bH = {}, nH = {};
     (b ? b.photos : []).forEach(function(p){ bH[p.id] = p; });
-    t.photos.forEach(function(p){ nH[p.id] = p; });
+    (t.photos || []).forEach(function(p){ nH[p.id] = p; });
     Object.keys(bH).forEach(function(id){ if (!nH[id]) ops.push({ a: 'deletePhoto', id: id }); });
-    t.photos.forEach(function(p){
+    (t.photos || []).forEach(function(p){
       var o = bH[p.id];
       if (!o){
         if (p.fileId) ops.push({ a: 'savePhoto', tripId: t.id, rec: p });
