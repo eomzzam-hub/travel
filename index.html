@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-8">
+<meta name="app-build" content="20261206-9">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -327,8 +327,12 @@
     border:0;background:transparent;accent-color:var(--accent);flex:0 0 auto;
   }
   .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(179,20,44,.12);}
-  .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .frow{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start;}
   .frow3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  /* 라벨 왼쪽 · 선택칸 오른쪽 한 줄 (현지 통화) */
+  .f.fline{flex-direction:row;align-items:center;justify-content:space-between;gap:10px;}
+  .f.fline>span{flex:0 0 auto;}
+  .f.fline select{width:auto;max-width:64%;padding:9px 12px;font-size:14px;font-weight:700;}
 
   .seg{display:flex;gap:0;background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:3px;margin-bottom:12px;}
   .seg button{
@@ -337,10 +341,10 @@
     letter-spacing:-.01em;
   }
   .seg button.on{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(16,24,40,.12);}
-  .seg.cur4 button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;line-height:1.15;}
-  .seg.cur4 button b{font-size:13px;font-weight:800;letter-spacing:-.01em;}
-  .seg.cur4 button i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--faint);letter-spacing:.02em;}
-  .seg.cur4 button.on i{color:var(--accent);}
+  .seg.curseg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;line-height:1.15;}
+  .seg.curseg button b{font-size:13px;font-weight:800;letter-spacing:-.01em;}
+  .seg.curseg button i{font-style:normal;font-size:9.5px;font-weight:800;color:var(--faint);letter-spacing:.02em;}
+  .seg.curseg button.on i{color:var(--accent);}
   .curpane{margin-bottom:0;}
 
   .catpick{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:14px;}
@@ -728,17 +732,30 @@ var USERS = ['ZAM', 'HONG', 'RYAN'];   // Code.gs 의 USERS 와 같아야 한다
 var PIN_KEY = 'travel.pin';
 var USER_KEY = 'travel.user';
 var BACKUP_KEY = 'travel.local-backup.';   // 로컬 기록을 시트 것으로 바꾸기 전에 남기는 사본
-var DEFAULT_FX = 18000;       // 18,000동 = 1,000원
+var DEFAULT_FX = 18000;       // 옛 저장 호환: 18,000동 = 1,000원
 var DEFAULT_FX_USD = 1420;    // 1달러 = 1,420원
 var DEFAULT_FX_PHP = 24.5;    // 1페소 = 24.5원
+var DEFAULT_LOCAL = 'VND';    // 새 여행의 현지 통화 기본값
+
+/* 현지 통화 — 여행마다 하나만 고른다. fxLocal 은 '기준 묶음(mult)'이 몇 원인지.
+   동은 1,000동 = 55.6원 처럼 1,000개를 한 묶음으로 본다. */
+var LOCAL = {
+  VND: { label:'동',       unit:'동',       sym:'₫',   mult:1000, def:55.6, dec:0, country:'베트남' },
+  JPY: { label:'엔',       unit:'엔',       sym:'¥',   mult:1,    def:9.2,  dec:0, country:'일본' },
+  PHP: { label:'페소',     unit:'페소',     sym:'₱',   mult:1,    def:24.5, dec:2, country:'필리핀' },
+  THB: { label:'바트',     unit:'바트',     sym:'฿',   mult:1,    def:40,   dec:2, country:'태국' },
+  TWD: { label:'대만달러', unit:'대만달러', sym:'NT$', mult:1,    def:44,   dec:0, country:'대만' },
+  CNY: { label:'위안',     unit:'위안',     sym:'위안', mult:1,   def:195,  dec:2, country:'중국' }
+};
+var LOCAL_ORDER = ['VND','JPY','PHP','THB','TWD','CNY'];
 
 var CUR = {
   KRW: { label:'원',   sym:'원', code:'KRW', sub:'KRW' },
-  USD: { label:'달러', sym:'$',  code:'USD', sub:'$ USD' },
-  VND: { label:'동',   sym:'동', code:'VND', sub:'VND' },
-  PHP: { label:'페소', sym:'₱',  code:'PHP', sub:'₱ PHP' }
+  USD: { label:'달러', sym:'$',  code:'USD', sub:'$ USD' }
 };
-var CUR_ORDER = ['KRW','USD','VND','PHP'];
+LOCAL_ORDER.forEach(function(k){
+  CUR[k] = { label: LOCAL[k].label, sym: LOCAL[k].sym, code: k, sub: k, local: true };
+});
 
 var CATS = [
   {k:'숙박비',          e:'🏨', c:'#7c3aed'},
@@ -782,46 +799,66 @@ function numF(n, dec){
   p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return (neg ? '-' : '') + p.join('.');
 }
-function fmtCurAmt(cur, v){
-  return numF(v, (cur === 'USD' || cur === 'PHP') ? 2 : 0);
+function curDec(cur){
+  if (cur === 'USD') return 2;
+  if (LOCAL[cur]) return LOCAL[cur].dec;
+  return 0;
 }
+function fmtCurAmt(cur, v){ return numF(v, curDec(cur)); }
 function roundCur(cur, v){
   v = Number(v) || 0;
-  return (cur === 'USD' || cur === 'PHP') ? Math.round(v * 100) / 100 : Math.round(v);
+  var p = Math.pow(10, curDec(cur));
+  return Math.round(v * p) / p;
 }
 function origText(cur, v){
   if (cur === 'USD') return '$' + numF(v, 2);
-  if (cur === 'VND') return numF(v, 0) + '동';
-  if (cur === 'PHP') return '₱' + numF(v, 2);
+  if (LOCAL[cur]) return numF(v, LOCAL[cur].dec) + LOCAL[cur].unit;
   return fmtWon(v);
+}
+/* 여행의 현지 통화 코드 (모르는 값이면 기본값) */
+function localCurOf(t){
+  var c = t && t.localCur;
+  return (c && LOCAL[c]) ? c : DEFAULT_LOCAL;
+}
+function multOf(cur){ return LOCAL[cur] ? LOCAL[cur].mult : 1; }
+/* 현지 통화의 '기준 묶음' 표기 — 1,000동 / 1엔 */
+function localQ(cur){
+  var L = LOCAL[cur];
+  if (!L) return '';
+  return (L.mult > 1 ? num(L.mult) : '1') + L.unit;
 }
 function rateOf(t, cur){
   if (cur === 'USD') return Number(t && t.fxUSD) || DEFAULT_FX_USD;
+  if (cur === 'KRW') return 1;
+  if (!LOCAL[cur]) return 1;
+  if (t && localCurOf(t) === cur && Number(t.fxLocal) > 0) return Number(t.fxLocal);
+  if (cur === 'VND'){                     // 옛 저장값(18,000동 = 1,000원)을 현지환율로 바꿔 읽는다
+    var old = Number(t && t.fx) || DEFAULT_FX;
+    return Math.round(1000000 / old * 10) / 10;
+  }
   if (cur === 'PHP') return Number(t && t.fxPHP) || DEFAULT_FX_PHP;
-  if (cur === 'VND') return Number(t && t.fx) || DEFAULT_FX;
-  return 1;
+  return LOCAL[cur].def;
 }
 function convToKrw(cur, v, rate){
   v = Number(v) || 0;
   rate = Number(rate) || 0;
   if (cur === 'KRW') return Math.round(v);
-  if (cur === 'USD' || cur === 'PHP') return rate ? Math.round(v * rate) : 0;
-  if (cur === 'VND') return rate ? Math.round(v * 1000 / rate) : 0;
-  return Math.round(v);
+  if (!(rate > 0)) return 0;
+  if (LOCAL[cur]) return Math.round(v * rate / multOf(cur));
+  return Math.round(v * rate);            // 달러
 }
 function fromKrw(cur, krw, rate){
   krw = Number(krw) || 0;
   rate = Number(rate) || 0;
   if (cur === 'KRW') return Math.round(krw);
-  if (cur === 'USD' || cur === 'PHP') return rate ? Math.round(krw / rate * 100) / 100 : 0;
-  if (cur === 'VND') return rate ? Math.round(krw * rate / 1000) : 0;
-  return Math.round(krw);
+  if (!(rate > 0)) return 0;
+  if (LOCAL[cur]) return roundCur(cur, krw * multOf(cur) / rate);
+  return Math.round(krw / rate * 100) / 100;   // 달러
 }
 function rateLabel(cur, rate){
   if (cur === 'USD') return '1달러=' + numF(rate, 2) + '원';
-  if (cur === 'PHP') return '1페소=' + numF(rate, 2) + '원';
-  if (cur === 'VND') return numF(rate, 0) + '동=1,000원';
-  return '';
+  if (!LOCAL[cur]) return '';
+  return localQ(cur) + '=' + numF(rate, 2) + '원';
 }
 function iso(d){
   return d.getFullYear() + '-' + ('0'+(d.getMonth()+1)).slice(-2) + '-' + ('0'+d.getDate()).slice(-2);
@@ -873,6 +910,8 @@ function defaults(){
       fx: 18000,
       fxUSD: 1420,
       fxPHP: 24.5,
+      localCur: 'VND',
+      fxLocal: 55.6,
       expenses: [
         { id:'e_air', ts:1, date:'2026-12-05', cat:'교통/항공', title:'항공권', amount:1638500, vnd:0,
           memo:'에어서울 인천↔나트랑 3인 왕복 · 수수료·위탁수하물 15kg 포함' },
@@ -924,6 +963,14 @@ function normalize(d){
     t.fx = Number(t.fx) || DEFAULT_FX;
     t.fxUSD = Number(t.fxUSD) || DEFAULT_FX_USD;
     t.fxPHP = Number(t.fxPHP) || DEFAULT_FX_PHP;
+    t.localCur = localCurOf(t);
+    t.fxLocal = Number(t.fxLocal) || 0;
+    if (!(t.fxLocal > 0)){
+      /* 현지환율 칸이 생기기 전 기록을 옮긴다 */
+      if (t.localCur === 'VND') t.fxLocal = Math.round(1000000 / t.fx * 10) / 10;
+      else if (t.localCur === 'PHP') t.fxLocal = t.fxPHP;
+      else t.fxLocal = LOCAL[t.localCur].def;
+    }
     t.expenses.forEach(function(e){
       e.id = e.id || uid('e_');
       e.amount = Number(e.amount) || 0;
@@ -931,8 +978,15 @@ function normalize(d){
       if (!CUR[e.cur]) e.cur = e.vnd ? 'VND' : 'KRW';
       if (e.orig == null) e.orig = e.cur === 'KRW' ? e.amount : (e.vnd || 0);
       e.orig = Number(e.orig) || 0;
+      /* 옛 동 경비의 rate 는 '1,000원당 몇 동'이었다 — 그 경비의 실제 금액이 그대로 나오는
+         현지환율(1,000동당 원)로 바꿔 둔다. 소수 넷째 자리까지 두어 환산 금액이 흔들리지 않게. */
+      if (e.cur === 'VND' && Number(e.rate) > 100 && e.orig > 0 && e.amount > 0){
+        e.rate = Math.round(e.amount * 1000 / e.orig * 10000) / 10000;
+      }
       if (!e.rate){
-        e.rate = (e.cur === 'VND' && e.vnd > 0 && e.amount > 0) ? Math.round(e.vnd * 1000 / e.amount) : 1;
+        if (e.cur === 'VND' && e.vnd > 0 && e.amount > 0) e.rate = Math.round(e.amount * 1000 / e.vnd * 10000) / 10000;
+        else if (LOCAL[e.cur]) e.rate = LOCAL[e.cur].def;
+        else e.rate = 1;
       }
       e.rate = Number(e.rate) || 1;
       if (!CATMAP[e.cat]) e.cat = '기타';
@@ -1489,7 +1543,7 @@ function renderSummary(){
     h += '<button class="setbudget" type="button" data-act="edittrip">+ 예산 정하기</button>';
   }
   h += '<div class="fxline" data-act="edittrip">'
-     + '환율 $1=' + numF(rateOf(t, 'USD'), 2) + '원 · ' + num(rateOf(t, 'VND')) + '동=1,000원 · ₱1=' + numF(rateOf(t, 'PHP'), 2) + '원'
+     + '환율 $1=' + numF(rateOf(t, 'USD'), 2) + '원 · ' + localQ(localCurOf(t)) + '=' + numF(rateOf(t, localCurOf(t)), 2) + '원'
      + '<span>수정</span></div>';
   card.innerHTML = h;
 }
@@ -1921,15 +1975,16 @@ function bindNum(inp, onChange){
     if (onChange) onChange();
   });
 }
-/* 달러·페소처럼 소수점 둘째 자리까지 쓰는 금액·환율 입력 */
-function bindDec(inp, onChange){
+/* 달러·현지통화처럼 소수점을 쓰는 금액·환율 입력. maxDec 기본 2자리, 환율은 4자리까지 */
+function bindDec(inp, onChange, maxDec){
+  var lim = maxDec || 2;
   inp.addEventListener('input', function(){
     var s = inp.value, intPart = '', decPart = '', dot = false;
     for (var i = 0; i < s.length; i++){
       var ch = s.charAt(i);
       if (ch >= '0' && ch <= '9'){
         if (!dot) intPart += ch;
-        else if (decPart.length < 2) decPart += ch;
+        else if (decPart.length < lim) decPart += ch;
       } else if (ch === '.' && !dot){
         dot = true;
       }
@@ -1952,45 +2007,46 @@ function openExpense(exp, presetDate){
   if (!CUR[m.cur]) m.cur = m.vnd ? 'VND' : 'KRW';
   if (m.orig == null) m.orig = m.cur === 'KRW' ? m.amount : (m.vnd || 0);
   var cur = m.cur;
-  var rUSD = (isEdit && cur === 'USD' && m.rate) ? Number(m.rate) : rateOf(t, 'USD');
-  var rVND = (isEdit && cur === 'VND' && m.rate) ? Number(m.rate) : rateOf(t, 'VND');
-  var rPHP = (isEdit && cur === 'PHP' && m.rate) ? Number(m.rate) : rateOf(t, 'PHP');
+  var localCur = localCurOf(t);
+  /* 통화 칩: 원 · 달러 + 이 여행의 현지통화 하나. 옛 통화 경비를 고칠 때만 그 통화를 하나 더 붙인다. */
+  var order = ['KRW', 'USD', localCur];
+  if (order.indexOf(cur) < 0) order.push(cur);
+  var seed = {};                        // 고칠 때는 그 경비에 적힌 환율을 그대로 보여 준다
+  order.forEach(function(c){
+    if (c === 'KRW') return;
+    seed[c] = (isEdit && cur === c && Number(m.rate) > 0) ? Number(m.rate) : rateOf(t, c);
+  });
   var defaultDate = presetDate || (m.date || today());
 
-  var FID = { KRW:'inKRW', USD:'inUSD', VND:'inVND', PHP:'inPHP' };
-  var RID = { USD:'rUSD', VND:'rVND', PHP:'rPHP' };
-  var CID = { USD:'cvUSD', VND:'cvVND', PHP:'cvPHP' };
+  var FID = {}, RID = {}, CID = {};
+  order.forEach(function(c){ FID[c] = 'in' + c; RID[c] = 'r' + c; CID[c] = 'cv' + c; });
 
   function pane(c){
     var off = cur === c ? '' : ' hide';
     var val = cur === c ? fmtCurAmt(c, c === 'KRW' ? (m.amount || 0) : (m.orig || 0)) : '';
+    var L = LOCAL[c];
     if (c === 'KRW'){
       return '<div id="curKRW" class="curpane' + off + '">'
         + '<span class="amount-wrap"><input type="text" id="inKRW" inputmode="numeric" placeholder="0" value="' + val + '"><i>원</i></span>'
         + '</div>';
     }
-    if (c === 'USD'){
+    if (!L){
       return '<div id="curUSD" class="curpane' + off + '">'
-        + '<span class="amount-wrap pre"><i>$</i><input type="text" id="inUSD" inputmode="decimal" placeholder="0" value="' + val + '"></span>'
-        + '<div class="fxc"><span>1달러 =</span><input type="text" id="rUSD" inputmode="decimal" value="' + numF(rUSD, 2) + '">'
+        + '<span class="amount-wrap"><input type="text" id="inUSD" inputmode="decimal" placeholder="0" value="' + val + '"><i>$</i></span>'
+        + '<div class="fxc"><span>1달러 =</span><input type="text" id="rUSD" inputmode="decimal" value="' + numF(seed.USD, 2) + '">'
         + '<span>원</span><b id="cvUSD">= 0원</b></div>'
         + '</div>';
     }
-    if (c === 'VND'){
-      return '<div id="curVND" class="curpane' + off + '">'
-        + '<span class="amount-wrap"><input type="text" id="inVND" inputmode="numeric" placeholder="0" value="' + val + '"><i>동</i></span>'
-        + '<div class="quickvnd" id="quickVND">'
-        + '<button type="button" data-vnd="100000">10만</button>'
-        + '<button type="button" data-vnd="200000">20만</button>'
-        + '<button type="button" data-vnd="500000">50만</button></div>'
-        + '<div class="fxc"><span>환율</span><input type="text" id="rVND" inputmode="numeric" value="' + numF(rVND, 0) + '">'
-        + '<span>동 = 1,000원</span><b id="cvVND">= 0원</b></div>'
-        + '</div>';
-    }
-    return '<div id="curPHP" class="curpane' + off + '">'
-      + '<span class="amount-wrap pre"><i>₱</i><input type="text" id="inPHP" inputmode="decimal" placeholder="0" value="' + val + '"></span>'
-      + '<div class="fxc"><span>1페소 =</span><input type="text" id="rPHP" inputmode="decimal" value="' + numF(rPHP, 2) + '">'
-      + '<span>원</span><b id="cvPHP">= 0원</b></div>'
+    return '<div id="cur' + c + '" class="curpane' + off + '">'
+      + '<span class="amount-wrap"><input type="text" id="in' + c + '" inputmode="' + (L.dec ? 'decimal' : 'numeric') + '" placeholder="0" value="' + val + '"><i>' + esc(L.unit) + '</i></span>'
+      + (c === 'VND'
+          ? '<div class="quickvnd" id="quickVND">'
+            + '<button type="button" data-vnd="100000">10만</button>'
+            + '<button type="button" data-vnd="200000">20만</button>'
+            + '<button type="button" data-vnd="500000">50만</button></div>'
+          : '')
+      + '<div class="fxc"><span>' + localQ(c) + ' =</span><input type="text" id="r' + c + '" inputmode="decimal" value="' + numF(seed[c], 4) + '">'
+      + '<span>원</span><b id="cv' + c + '">= 0원</b></div>'
       + '</div>';
   }
 
@@ -2004,12 +2060,13 @@ function openExpense(exp, presetDate){
     + '<label class="f"><span>내용</span>'
     + '<input type="text" id="fxTitle" maxlength="80" placeholder="예) 담시장 점심" value="' + esc(m.title) + '"></label>'
     + '<div class="f"><span>금액</span>'
-    + '<div class="seg cur4" id="curSeg">'
-    + CUR_ORDER.map(function(c){
-        return '<button type="button" data-cur="' + c + '"><b>' + CUR[c].label + '</b><i>' + CUR[c].sub + '</i></button>';
+    + '<div class="seg curseg" id="curSeg">'
+    + order.map(function(c){
+        var sub = c === 'KRW' ? 'KRW' : (c === 'USD' ? '$ USD' : c);
+        return '<button type="button" data-cur="' + c + '"><b>' + CUR[c].label + '</b><i>' + sub + '</i></button>';
       }).join('')
     + '</div>'
-    + CUR_ORDER.map(pane).join('')
+    + order.map(pane).join('')
     + '</div>'
     + '<label class="f"><span>날짜</span>'
     + '<input type="date" id="fxDate" value="' + esc(defaultDate) + '"></label>'
@@ -2032,12 +2089,12 @@ function openExpense(exp, presetDate){
       if (c === 'KRW') return 1;
       var el = $(RID[c]);
       var v = el ? numVal(el.value) : 0;
-      return v > 0 ? v : (c === 'USD' ? rUSD : c === 'VND' ? rVND : rPHP);
+      return v > 0 ? v : (seed[c] || 1);
     }
     function krwNow(c){ return convToKrw(c, valOf(c), rateNow(c)); }
 
     function paint(){
-      CUR_ORDER.forEach(function(c){
+      order.forEach(function(c){
         var p = $('cur' + c); if (p) p.classList.toggle('hide', c !== cur);
         var b = document.querySelector('#curSeg button[data-cur="' + c + '"]');
         if (b) b.classList.toggle('on', c === cur);
@@ -2064,14 +2121,16 @@ function openExpense(exp, presetDate){
     });
 
     bindNum($('inKRW'), null);
-    bindNum($('inVND'), paint);
-    bindDec($('inUSD'), paint);
-    bindDec($('inPHP'), paint);
-    bindNum($('rVND'), paint);
-    bindDec($('rUSD'), paint);
-    bindDec($('rPHP'), paint);
+    order.forEach(function(c){
+      if (c === 'KRW') return;
+      var inp = $(FID[c]);
+      if (!inp) return;
+      if (c === 'USD' || curDec(c)) bindDec(inp, paint); else bindNum(inp, paint);
+      var r = $(RID[c]);
+      if (r) bindDec(r, paint, 4);
+    });
 
-    $('quickVND').addEventListener('click', function(e){
+    if ($('quickVND')) $('quickVND').addEventListener('click', function(e){
       var b = e.target.closest('button[data-vnd]'); if (!b) return;
       $('inVND').value = num(Number(b.getAttribute('data-vnd')) || 0);
       paint();
@@ -2098,9 +2157,14 @@ function openExpense(exp, presetDate){
       if (cur !== 'KRW' && !(rate > 0)){ toast('환율을 입력하세요'); if ($(RID[cur])) $(RID[cur]).focus(); return; }
       var krw = convToKrw(cur, v, rate);
       if (!(krw > 0)){ toast('환율을 확인해 주세요'); return; }
+      /* 금액·환율을 건드리지 않았으면 적혀 있던 실제 결제 금액을 그대로 둔다 */
+      if (isEdit && roundCur(cur, v) === roundCur(cur, m.orig || 0) && rate === Number(m.rate) && Number(m.amount) > 0) krw = Number(m.amount);
       if (cur === 'USD') t.fxUSD = rate;
-      else if (cur === 'PHP') t.fxPHP = rate;
-      else if (cur === 'VND') t.fx = Math.round(rate);
+      else if (LOCAL[cur] && localCurOf(t) === cur){
+        t.fxLocal = rate;
+        if (cur === 'VND') t.fx = Math.round(1000000 / rate);    // 옛 버전 호환
+        if (cur === 'PHP') t.fxPHP = rate;
+      }
       var payload = {
         id: m.id || uid('e_'),
         ts: m.ts || Date.now(),
@@ -2228,44 +2292,66 @@ function openPlan(plan, presetDate){
 
 /* ---------------------------------------------------------------- 여행 시트 */
 function openTrip(t, isNew){
-  var m = t || { id:'', name:'', start: today(), end: today(), people: 3, budget: 0, fx: DEFAULT_FX, fxUSD: DEFAULT_FX_USD, fxPHP: DEFAULT_FX_PHP };
+  var m = t || { id:'', name:'', start: today(), end: today(), people: 3, budget: 0,
+                 fx: DEFAULT_FX, fxUSD: DEFAULT_FX_USD, fxPHP: DEFAULT_FX_PHP,
+                 localCur: DEFAULT_LOCAL, fxLocal: LOCAL[DEFAULT_LOCAL].def };
+  var lc = localCurOf(m);
+  var rates = {};                       // 통화를 바꿔도 입력하던 환율을 잊지 않는다
+  rates[lc] = Number(m.fxLocal) || LOCAL[lc].def;
+  rates.USD = Number(m.fxUSD) || DEFAULT_FX_USD;
+  var localOpts = LOCAL_ORDER.map(function(k){
+    return '<option value="' + k + '"' + (k === lc ? ' selected' : '') + '>'
+      + LOCAL[k].label + ' · ' + LOCAL[k].country + '</option>';
+  }).join('');
+
   var html = ''
-    + '<label class="f"><span>여행 이름</span>'
-    + '<input type="text" id="ftName" maxlength="40" placeholder="예) 나트랑 가족여행" value="' + esc(m.name) + '"></label>'
+    + '<div class="frow">'
+    + '<label class="f"><span>여행지</span>'
+    + '<input type="text" id="ftName" maxlength="40" placeholder="예) 나트랑" value="' + esc(m.name) + '"></label>'
+    + '<label class="f"><span>인원</span>'
+    + '<span class="amount-wrap"><input type="text" id="ftPeople" inputmode="numeric" placeholder="0" value="' + (m.people ? num(m.people) : '') + '"><i>명</i></span></label>'
+    + '</div>'
+    + '<label class="f"><span>예산</span>'
+    + '<span class="amount-wrap"><input type="text" id="ftBudget" inputmode="numeric" placeholder="0" value="' + (m.budget ? num(m.budget) : '') + '"><i>원</i></span></label>'
+    + '<div class="frow">'
+    + '<label class="f"><span>환율 · 1달러</span>'
+    + '<span class="amount-wrap"><input type="text" id="ftFxUsd" inputmode="decimal" value="' + numF(rates.USD, 2) + '"><i>원</i></span></label>'
+    + '<label class="f"><span id="ftFxLocalLab">환율 · ' + localQ(lc) + '</span>'
+    + '<span class="amount-wrap"><input type="text" id="ftFxLocal" inputmode="decimal" value="' + numF(rates[lc], 2) + '"><i>원</i></span></label>'
+    + '</div>'
+    + '<label class="f fline"><span>현지 통화</span><select id="ftLocal">' + localOpts + '</select></label>'
     + '<div class="frow">'
     + '<label class="f"><span>시작일</span><input type="date" id="ftStart" value="' + esc(m.start || '') + '"></label>'
     + '<label class="f"><span>종료일</span><input type="date" id="ftEnd" value="' + esc(m.end || '') + '"></label>'
     + '</div>'
-    + '<div class="frow">'
-    + '<label class="f"><span>인원</span><input type="text" id="ftPeople" inputmode="numeric" value="' + (m.people || '') + '"></label>'
-    + '<label class="f"><span>예산 (원)</span>'
-    + '<span class="amount-wrap"><input type="text" id="ftBudget" inputmode="numeric" placeholder="0" value="' + (m.budget ? num(m.budget) : '') + '"><i>원</i></span></label>'
-    + '</div>'
-    + '<div class="frow">'
-    + '<label class="f"><span>환율 · 1달러 (원)</span><input type="text" id="ftFxUsd" inputmode="decimal" value="' + numF(m.fxUSD || DEFAULT_FX_USD, 2) + '"></label>'
-    + '<label class="f"><span>환율 · 1페소 (원)</span><input type="text" id="ftFxPhp" inputmode="decimal" value="' + numF(m.fxPHP || DEFAULT_FX_PHP, 2) + '"></label>'
-    + '</div>'
-    + '<label class="f"><span>환율 · 1,000원당 동(VND)</span>'
-    + '<span class="amount-wrap"><input type="text" id="ftFx" inputmode="numeric" value="' + num(m.fx || DEFAULT_FX) + '"><i>동</i></span></label>'
     + '<div class="actions"><button class="btn" type="button" data-close>취소</button>'
     + '<button class="btn primary" type="button" id="ftSave">저장</button></div>'
     + (isNew ? '' : '<button class="btn wfull danger" type="button" id="ftDel">이 여행 삭제</button>');
 
-  openSheet(isNew ? '새 여행' : '여행 수정', isNew ? '여행 이름과 날짜를 정해 주세요' : m.name, html, function(){
+  openSheet(isNew ? '새 여행' : '여행 수정', isNew ? '여행지와 날짜를 정해 주세요' : m.name, html, function(){
     bindNum($('ftBudget'), null);
-    bindNum($('ftFx'), null);
+    bindNum($('ftPeople'), null);
     bindDec($('ftFxUsd'), null);
-    bindDec($('ftFxPhp'), null);
+    bindDec($('ftFxLocal'), null);
+
+    /* 현지 통화를 바꾸면 환율 라벨·기본값이 같이 바뀐다 */
+    $('ftLocal').addEventListener('change', function(){
+      rates[lc] = numVal($('ftFxLocal').value) || rates[lc];
+      lc = this.value;
+      if (!LOCAL[lc]) lc = DEFAULT_LOCAL;
+      if (!(rates[lc] > 0)) rates[lc] = LOCAL[lc].def;
+      $('ftFxLocalLab').textContent = '환율 · ' + localQ(lc);
+      $('ftFxLocal').value = numF(rates[lc], 2);
+    });
 
     $('ftSave').addEventListener('click', function(){
       var name = $('ftName').value.trim();
-      if (!name){ toast('여행 이름을 입력하세요'); $('ftName').focus(); return; }
+      if (!name){ toast('여행지를 입력하세요'); $('ftName').focus(); return; }
       var start = $('ftStart').value || '';
       var end = $('ftEnd').value || start;
       if (start && end && end < start){ toast('종료일이 시작일보다 빠릅니다'); return; }
-      var fx = numOr0($('ftFx').value) || DEFAULT_FX;
+      var fxLocal = numVal($('ftFxLocal').value) || LOCAL[lc].def;
       var fxUSD = numVal($('ftFxUsd').value) || DEFAULT_FX_USD;
-      var fxPHP = numVal($('ftFxPhp').value) || DEFAULT_FX_PHP;
       var payload = {
         id: m.id || uid('t_'),
         name: name,
@@ -2273,9 +2359,12 @@ function openTrip(t, isNew){
         end: end,
         people: numOr0($('ftPeople').value),
         budget: numOr0($('ftBudget').value),
-        fx: fx,
+        localCur: lc,
+        fxLocal: fxLocal,
         fxUSD: fxUSD,
-        fxPHP: fxPHP
+        /* 옛 버전(통화 4종)이 읽어도 맞게 — 동은 '1,000원당 몇 동'으로 남긴다 */
+        fx: lc === 'VND' ? Math.round(1000000 / fxLocal) : DEFAULT_FX,
+        fxPHP: lc === 'PHP' ? fxLocal : DEFAULT_FX_PHP
       };
       if (isNew){
         payload.expenses = [];
@@ -2291,6 +2380,7 @@ function openTrip(t, isNew){
           keep.name = payload.name; keep.start = payload.start; keep.end = payload.end;
           keep.people = payload.people; keep.budget = payload.budget; keep.fx = payload.fx;
           keep.fxUSD = payload.fxUSD; keep.fxPHP = payload.fxPHP;
+          keep.localCur = payload.localCur; keep.fxLocal = payload.fxLocal;
         }
       }
       save(); closeSheet(); renderAll();
@@ -2726,7 +2816,7 @@ function sameFields(a, b, keys){
   }
   return true;
 }
-var TRIP_KEYS = ['name', 'start', 'end', 'people', 'budget', 'fx', 'fxUSD', 'fxPHP', 'memo'];
+var TRIP_KEYS = ['name', 'start', 'end', 'people', 'budget', 'fx', 'fxUSD', 'fxPHP', 'localCur', 'fxLocal', 'memo'];
 var EXP_KEYS = ['date', 'cat', 'title', 'amount', 'cur', 'orig', 'rate', 'memo'];
 var PLAN_KEYS = ['date', 'time', 'title', 'place', 'memo', 'done'];
 var PH_KEYS = ['star', 'caption', 'date', 'src', 'refId'];
@@ -2786,7 +2876,9 @@ function collectOps(base, now){
 
 function tripPayload(t){
   return { id: t.id, name: t.name, start: t.start, end: t.end, people: t.people,
-    budget: t.budget, fx: t.fx, fxUSD: t.fxUSD, fxPHP: t.fxPHP, memo: t.memo || '' };
+    budget: t.budget, fx: t.fx, fxUSD: t.fxUSD, fxPHP: t.fxPHP,
+    localCur: t.localCur || DEFAULT_LOCAL, fxLocal: t.fxLocal || LOCAL[t.localCur || DEFAULT_LOCAL].def,
+    memo: t.memo || '' };
 }
 function expPayload(tripId, e, photoIds){
   return { id: e.id, tripId: tripId, date: e.date, cat: e.cat, title: e.title,
