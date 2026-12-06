@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-13">
+<meta name="app-build" content="20261206-14">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -2705,7 +2705,7 @@ function exportCsv(){
 function backupJson(withPhotos){
   if (!withPhotos){
     download(JSON.stringify(D, null, 2), 'travel-backup-' + today() + '.json', 'application/json');
-    toast('JSON 백업 파일을 내려받았습니다 (사진 원본 제외)');
+    toast('전체 백업 파일을 내려받았습니다 (사진 원본 제외)');
     return;
   }
   var ids = [];
@@ -2733,7 +2733,7 @@ function restoreJson(file){
   var reader = new FileReader();
   reader.onload = function(){
     var parsed = null;
-    try { parsed = JSON.parse(String(reader.result)); } catch (e) { toast('JSON 파일을 읽을 수 없습니다'); return; }
+    try { parsed = JSON.parse(String(reader.result)); } catch (e) { toast('백업 파일을 읽을 수 없습니다'); return; }
     var data = (parsed && parsed.data) ? parsed.data : parsed;
     if (!data || !Array.isArray(data.trips)){ toast('travel 백업 파일이 아닙니다'); return; }
     askConfirm('백업 파일의 내용으로 바꿉니다. 지금 기기에 있는 경비·일정은 사라집니다.', '복원').then(function(ok){
@@ -2770,9 +2770,9 @@ function openMenu(){
     + (t ? '<button type="button" data-act="edittrip"><span class="mi">✏️</span>여행 정보 수정<span class="ms">' + esc(t.name) + '</span></button>' : '')
     + '<button type="button" data-act="newtrip"><span class="mi">＋</span>새 여행 추가</button>'
     + '<button type="button" data-act="csv"><span class="mi">📄</span>경비 CSV 내보내기<span class="ms">이 여행</span></button>'
-    + '<button type="button" data-act="backup"><span class="mi">💾</span>JSON 백업<span class="ms">사진 원본 제외</span></button>'
-    + '<button type="button" data-act="backupall"><span class="mi">🖼️</span>JSON 백업 (사진 포함)<span class="ms">용량 큼</span></button>'
-    + '<label for="fileJson"><span class="mi">📥</span>JSON 복원</label>'
+    + '<button type="button" data-act="backup"><span class="mi">💾</span>전체 백업<span class="ms">복원용 · 사진 제외</span></button>'
+    + '<button type="button" data-act="backupall"><span class="mi">🖼️</span>전체 백업 (사진 포함)<span class="ms">용량 큼</span></button>'
+    + '<label for="fileJson"><span class="mi">📥</span>백업 복원</label>'
     + (SYNC.on ? '<button type="button" data-act="lock"><span class="mi">🔒</span>잠그기<span class="ms">비밀번호 다시 묻기</span></button>' : '')
     + '</div>';
   openSheet('더보기', SYNC.on ? '구글 시트에 저장 · 함께 쓰는 중' : '경비·일정·사진은 이 기기에만 저장됩니다', h);
