@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261206-18">
+<meta name="app-build" content="20261206-19">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -3367,8 +3367,11 @@ function kickPush(){
   if (!SYNC.on || !SYNC.ready || SYNC.suspend) return Promise.resolve(false);
   if (SYNC.pushing){ SYNC.again = true; return Promise.resolve(false); }
   if (!SYNC.base) SYNC.base = clone(D);
-  var ops = collectOps(SYNC.base, D);
-  if (!ops.length){ SYNC.dirty = false; setSync(true); return Promise.resolve(true); }
+  /* 보낼 시점의 화면 사본 — 보내는 사이에 지운·고친 것은 이 사본과의 차이로 남겨
+     다음 푸시가 보낸다(보낸 뒤의 화면을 기준으로 삼으면 그 변경이 사라진다). */
+  var sent = clone(D);
+  var ops = collectOps(SYNC.base, sent);
+  if (!ops.length){ SYNC.base = clone(sent); SYNC.dirty = false; setSync(true); return Promise.resolve(true); }
   SYNC.pushing = true;
   var failed = null;
   var chain = Promise.resolve();
@@ -3385,10 +3388,13 @@ function kickPush(){
       if (failed.code === 'PIN_INVALID') reinLock();
       return false;
     }
-    SYNC.base = clone(D);
-    SYNC.dirty = false;
+    SYNC.base = clone(sent);
+    /* 보내는 사이에 화면이 또 바뀌었으면 바로 한 번 더 보낸다(삭제가 되살아나지 않도록) */
+    var more = SYNC.again || collectOps(SYNC.base, D).length > 0;
+    SYNC.again = false;
+    SYNC.dirty = !!more;
     setSync(true);
-    if (SYNC.again){ SYNC.again = false; return kickPush(); }
+    if (more) return kickPush();
     return true;
   });
 }
