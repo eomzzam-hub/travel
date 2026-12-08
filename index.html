@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261207-23">
+<meta name="app-build" content="20261208-24">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -334,6 +334,11 @@
   }
   .f select{background-image:none;}
   .f textarea{resize:vertical;min-height:58px;line-height:1.45;}
+  /* 라벨 줄 + 우측 보조 버튼(일정 메모의 · 넣기) */
+  .flab{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px;}
+  .flab>span{font-size:12px;color:var(--muted);font-weight:700;}
+  .dotbtn{display:inline-flex;align-items:center;justify-content:center;width:40px;height:32px;padding:0 0 3px;margin:-3px -2px -3px 0;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:20px;font-weight:700;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .dotbtn:active{background:var(--accent-bg);border-color:var(--accent);color:var(--accent);}
   /* 경비 「내용」 — 두 줄 고정(엔터는 한 번까지). 스크롤 없이 두 줄이 다 보이게 높이를 맞춘다. */
   .f textarea.two{resize:none;height:71px;min-height:71px;overflow:hidden;white-space:pre-wrap;}
   /* 복사할 글 — 클립보드가 막힌 화면에서 길게 눌러 복사하는 칸 */
@@ -2842,7 +2847,9 @@ function openPlan(plan, presetDate){
     + '<label class="f"><span>장소 (선택)</span><input type="text" id="fpPlace" maxlength="60" placeholder="예) 담시장" value="' + esc(m.place || '') + '"></label>'
     + '</div>'
     + '<label class="f"><span>일정</span><input type="text" id="fpTitle" maxlength="80" placeholder="예) 모벤픽 체크인" value="' + esc(m.title) + '"></label>'
-    + '<label class="f"><span>메모 (선택)</span><textarea id="fpMemo" maxlength="300" placeholder="예) 15:00 체크인">' + esc(m.memo) + '</textarea></label>'
+    + '<div class="f"><div class="flab"><span>메모</span>'
+    + '<button type="button" class="dotbtn" id="fpMemoDot" aria-label="메모에 · 넣기" title="· 넣기">·</button></div>'
+    + '<textarea id="fpMemo" maxlength="300" placeholder="예) 15:00 체크인" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
     + '<div class="f"><span>사진 (선택)</span>'
     + '<div class="pstrip" id="phStrip"></div>'
     + '<button class="btn padd" type="button" id="phAdd" aria-label="사진 추가">📷 티켓·사진 추가</button>'
@@ -2861,6 +2868,22 @@ function openPlan(plan, presetDate){
       draft.list.push({ id: p.id, star: !!p.star, isNew: false });
     });
     mountPhotoEditor(draft);
+
+    /* · 버튼: 메모에 줄머리 불릿을 넣고 커서를 그 뒤에 둔다 */
+    $('fpMemoDot').addEventListener('click', function(e){
+      e.preventDefault();
+      var el = $('fpMemo');
+      var v = el.value;
+      var ins;
+      if (!v) ins = '· ';
+      else if (v.charAt(v.length - 1) === '\n') ins = '· ';
+      else ins = '\n· ';
+      el.value = v + ins;
+      el.focus();
+      var at = el.value.length;
+      try { el.setSelectionRange(at, at); } catch (err) {}
+      if (el.scrollIntoView) { try { el.scrollIntoView({block:'nearest'}); } catch (err) {} }
+    });
 
     $('fpSave').addEventListener('click', function(){
       var title = $('fpTitle').value.trim();
