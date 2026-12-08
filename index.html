@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261208-24">
+<meta name="app-build" content="20261208-25">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -2660,9 +2660,10 @@ function openExpense(exp, presetDate){
     + '</div>'
     + '<label class="f"><span>날짜</span>'
     + '<input type="date" id="fxDate" value="' + esc(defaultDate) + '"></label>'
-    + '<label class="f"><span>메모 (선택)</span>'
-    + '<textarea id="fxMemo" maxlength="300" placeholder="예) 조식 3인 포함">' + esc(m.memo) + '</textarea></label>'
-    + '<div class="f"><span>사진 (선택)</span>'
+    + '<div class="f"><div class="flab"><span>메모</span>'
+    + '<button type="button" class="dotbtn" id="fxMemoDot" aria-label="메모에 · 넣기" title="· 넣기">·</button></div>'
+    + '<textarea id="fxMemo" maxlength="300" placeholder="예) 조식 3인 포함" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
+    + '<div class="f"><span>사진</span>'
     + '<div class="pstrip" id="phStrip"></div>'
     + '<button class="btn padd" type="button" id="phAdd">📷 사진 추가</button>'
     + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
@@ -2673,6 +2674,8 @@ function openExpense(exp, presetDate){
 
   openSheet(isEdit ? '경비 수정' : '경비 추가', t.name, html, function(){
     var selCat = m.cat;
+
+    bindDotInsert($('fxMemoDot'), $('fxMemo'));
 
     function valOf(c){ var el = $(FID[c]); return el ? numVal(el.value) : 0; }
     function rateNow(c){
@@ -2821,6 +2824,41 @@ function openExpense(exp, presetDate){
   });
 }
 
+/* 메모 입력창의 커서 위치(선택 영역이 있으면 그 자리)에 '· ' 를 넣는다.
+   줄바꿈은 넣지 않는다 — 엔터는 사용자가 직접. 포커스가 없었으면 끝에 붙인다. */
+function bindDotInsert(dotEl, memoEl){
+  if (!dotEl || !memoEl) return;
+  var last = null, touched = false;
+  function grab(){
+    if (typeof memoEl.selectionStart === 'number'){
+      last = { s: memoEl.selectionStart, e: memoEl.selectionEnd };
+    }
+  }
+  memoEl.addEventListener('focus', function(){ touched = true; grab(); });
+  memoEl.addEventListener('blur', grab);
+  ['keyup','mouseup','touchend','select','input','click'].forEach(function(ev){
+    memoEl.addEventListener(ev, grab);
+  });
+  /* 누를 때 메모 입력창에서 포커스·커서를 빼앗지 않는다 */
+  dotEl.addEventListener('mousedown', function(e){ grab(); e.preventDefault(); });
+  dotEl.addEventListener('click', function(e){
+    e.preventDefault();
+    var v = String(memoEl.value || '');
+    var s = v.length, en = v.length;
+    if (document.activeElement === memoEl && typeof memoEl.selectionStart === 'number'){
+      s = memoEl.selectionStart; en = memoEl.selectionEnd;
+    } else if (touched && last){
+      s = last.s; en = last.e;
+    }
+    if (typeof s !== 'number' || s < 0) s = v.length;
+    if (typeof en !== 'number' || en < s) en = s;
+    memoEl.value = v.slice(0, s) + '· ' + v.slice(en);
+    memoEl.focus();
+    try { memoEl.setSelectionRange(s + 2, s + 2); } catch (err) {}
+    if (memoEl.scrollIntoView) { try { memoEl.scrollIntoView({block:'nearest'}); } catch (err) {} }
+  });
+}
+
 /* ---------------------------------------------------------------- 일정 시트 */
 function openPlan(plan, presetDate){
   var t = trip();
@@ -2843,14 +2881,14 @@ function openPlan(plan, presetDate){
   var html = ''
     + '<label class="f"><span>일자</span><select id="fpDate">' + days.map(dayOption).join('') + '</select></label>'
     + '<div class="frow">'
-    + '<label class="f"><span>시간 (선택)</span><input type="time" id="fpTime" value="' + esc(m.time || '') + '"></label>'
-    + '<label class="f"><span>장소 (선택)</span><input type="text" id="fpPlace" maxlength="60" placeholder="예) 담시장" value="' + esc(m.place || '') + '"></label>'
+    + '<label class="f"><span>시간</span><input type="time" id="fpTime" value="' + esc(m.time || '') + '"></label>'
+    + '<label class="f"><span>장소</span><input type="text" id="fpPlace" maxlength="60" placeholder="예) 담시장" value="' + esc(m.place || '') + '"></label>'
     + '</div>'
     + '<label class="f"><span>일정</span><input type="text" id="fpTitle" maxlength="80" placeholder="예) 모벤픽 체크인" value="' + esc(m.title) + '"></label>'
     + '<div class="f"><div class="flab"><span>메모</span>'
     + '<button type="button" class="dotbtn" id="fpMemoDot" aria-label="메모에 · 넣기" title="· 넣기">·</button></div>'
     + '<textarea id="fpMemo" maxlength="300" placeholder="예) 15:00 체크인" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
-    + '<div class="f"><span>사진 (선택)</span>'
+    + '<div class="f"><span>사진</span>'
     + '<div class="pstrip" id="phStrip"></div>'
     + '<button class="btn padd" type="button" id="phAdd" aria-label="사진 추가">📷 티켓·사진 추가</button>'
     + '<input type="file" id="phFile" accept="image/*" multiple class="hide">'
@@ -2869,21 +2907,8 @@ function openPlan(plan, presetDate){
     });
     mountPhotoEditor(draft);
 
-    /* · 버튼: 메모에 줄머리 불릿을 넣고 커서를 그 뒤에 둔다 */
-    $('fpMemoDot').addEventListener('click', function(e){
-      e.preventDefault();
-      var el = $('fpMemo');
-      var v = el.value;
-      var ins;
-      if (!v) ins = '· ';
-      else if (v.charAt(v.length - 1) === '\n') ins = '· ';
-      else ins = '\n· ';
-      el.value = v + ins;
-      el.focus();
-      var at = el.value.length;
-      try { el.setSelectionRange(at, at); } catch (err) {}
-      if (el.scrollIntoView) { try { el.scrollIntoView({block:'nearest'}); } catch (err) {} }
-    });
+    /* · 버튼: 줄바꿈 없이 지금 커서 위치에 '· ' 를 넣고 커서를 그 뒤에 둔다 */
+    bindDotInsert($('fpMemoDot'), $('fpMemo'));
 
     $('fpSave').addEventListener('click', function(){
       var title = $('fpTitle').value.trim();
