@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261208-26">
+<meta name="app-build" content="20261212-27">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -2941,7 +2941,7 @@ function openPlan(plan, presetDate){
     + '<label class="f"><span>일정</span><input type="text" id="fpTitle" maxlength="80" placeholder="예) 모벤픽 체크인" value="' + esc(m.title) + '"></label>'
     + '<div class="f"><div class="flab"><span>메모</span>'
     + '<button type="button" class="dotbtn" id="fpMemoDot" aria-label="메모에 · 넣기" title="· 넣기">·</button></div>'
-    + '<textarea id="fpMemo" maxlength="300" placeholder="예) 15:00 체크인" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
+    + '<textarea id="fpMemo" maxlength="600" placeholder="예) 15:00 체크인" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
     + '<div class="f"><span>사진</span>'
     + '<div class="pstrip" id="phStrip"></div>'
     + '<button class="btn padd" type="button" id="phAdd" aria-label="사진 추가">📷 티켓·사진 추가</button>'
