@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261212-27">
+<meta name="app-build" content="20261212-28">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -222,10 +222,11 @@
     font-size:14px;font-weight:800;letter-spacing:-.01em;line-height:1.3;
     white-space:pre-line;overflow-wrap:anywhere;overflow:hidden;
   }
+  /* 경비 메모는 적은 줄바꿈 그대로 다섯 줄까지 — 두세 줄로 적은 메모가 목록에서 한 줄로 잘리지 않는다 */
   .row .m{
-    display:block;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;line-clamp:5;
     font-size:11.5px;color:var(--faint);font-weight:600;margin-top:1px;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;
+    white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;font-variant-numeric:tabular-nums;
   }
   .row .amt{
     flex:0 0 auto;font-size:14px;font-weight:800;letter-spacing:-.02em;
@@ -239,10 +240,10 @@
     -webkit-tap-highlight-color:transparent;
   }
   .mlink:active{opacity:.6;}
-  /* 주소가 들어간 경비 메모는 한 줄 말줄임 대신 두 줄까지 보여 준다(링크를 누를 수 있게) */
+  /* 주소가 들어간 경비 메모도 다섯 줄까지 보여 준다(링크를 누를 수 있게) */
   .row .m.haslink{
-    white-space:normal;overflow-wrap:anywhere;word-break:break-all;
-    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+    overflow-wrap:anywhere;word-break:break-all;
+    -webkit-line-clamp:5;line-clamp:5;
   }
 
   .empty{padding:34px 20px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.6;}
@@ -2716,7 +2717,7 @@ function openExpense(exp, presetDate){
     + '<input type="date" id="fxDate" value="' + esc(defaultDate) + '"></label>'
     + '<div class="f"><div class="flab"><span>메모</span>'
     + '<button type="button" class="dotbtn" id="fxMemoDot" aria-label="메모에 · 넣기" title="· 넣기">·</button></div>'
-    + '<textarea id="fxMemo" maxlength="300" placeholder="예) 조식 3인 포함" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
+    + '<textarea id="fxMemo" maxlength="600" placeholder="예) 조식 3인 포함" aria-label="메모">' + esc(m.memo) + '</textarea></div>'
     + '<div class="f"><span>사진</span>'
     + '<div class="pstrip" id="phStrip"></div>'
     + '<button class="btn padd" type="button" id="phAdd">📷 사진 추가</button>'
