@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261212-28">
+<meta name="app-build" content="20261217-29">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -506,8 +506,8 @@
   .lb-bar .lbx{margin-left:auto;}
   .lightbox .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff;}
   .lightbox .btn.on{background:#f5a524;border-color:#f5a524;color:#1a1206;}
-  .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;position:relative;width:100%;max-width:1000px;margin:0 auto;}
-  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;touch-action:pan-y;user-select:none;-webkit-user-drag:none;}
+  .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;position:relative;width:100%;max-width:1000px;margin:0 auto;overflow:hidden;touch-action:none;}
+  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;touch-action:none;user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform;transition:transform .18s ease;}
   .lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;padding:0 0 2px;
     display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;
     background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:20px;line-height:1;}
@@ -1879,9 +1879,10 @@ function renderExpenses(){
   }
   var list = t.expenses.slice();
   if (state.cat) list = list.filter(function(e){ return e.cat === state.cat; });
+  /* 날짜 과거순(오름차순) — 같은 날짜 안에서는 먼저 기록한 것부터(ts 오름차순) */
   list.sort(function(a,b){
-    var d = String(b.date||'').localeCompare(String(a.date||''));
-    return d || ((b.ts||0) - (a.ts||0));
+    var d = String(a.date||'').localeCompare(String(b.date||''));
+    return d || ((a.ts||0) - (b.ts||0));
   });
   cnt.textContent = list.length ? list.length + '건' : '';
   if (!list.length){
@@ -2113,6 +2114,58 @@ function copyPlanList(btn){
    키보드 ←/→ 를 두고, 지금 몇 번째 사진인지(3 / 11) 위에 적는다. */
 var LB = { opt: null, i: 0, n: 0, go: null };
 
+/* 크게 보기 사진 확대 — 두 손가락으로 펴면 확대(최대 5배), 오나리면 좁혀 1배까지.
+   확대 중(scale > 1)에는 한 손가락으로 확대된 사진 안을 끌어 이동한다.
+   사진을 바꾸거나 크게 보기를 닫으면 1배·원위치로 돌린다. */
+var LBS = { scale: 1, x: 0, y: 0, pinch: null, pan: null, movedAt: 0, blockClick: false };
+var LB_MAX_SCALE = 5;
+function lbZoomApply(anim){
+  var img = $('lbImg');
+  if (!img) return;
+  img.style.transition = anim ? '' : 'none';
+  if (LBS.scale === 1 && !LBS.x && !LBS.y) img.style.transform = '';
+  else img.style.transform = 'translate3d(' + LBS.x + 'px,' + LBS.y + 'px,0) scale(' + LBS.scale + ')';
+}
+function lbZoomClamp(){
+  var img = $('lbImg'), wrap = $('lbImgWrap');
+  if (!img || !wrap) return;
+  if (LBS.scale <= 1){ LBS.scale = 1; LBS.x = 0; LBS.y = 0; return; }
+  var vw = Math.max(0, wrap.clientWidth - 20);   /* 좌우 패딩 10px씩 */
+  var vh = Math.max(0, wrap.clientHeight);
+  var mx = Math.max(0, (img.clientWidth * LBS.scale - vw) / 2);
+  var my = Math.max(0, (img.clientHeight * LBS.scale - vh) / 2);
+  if (LBS.x > mx) LBS.x = mx;
+  if (LBS.x < -mx) LBS.x = -mx;
+  if (LBS.y > my) LBS.y = my;
+  if (LBS.y < -my) LBS.y = -my;
+}
+function lbZoomReset(anim){
+  LBS.scale = 1; LBS.x = 0; LBS.y = 0; LBS.pinch = null; LBS.pan = null;
+  lbZoomApply(anim === true);
+}
+function lbCenter(){
+  var wrap = $('lbImgWrap');
+  if (!wrap) return { x: 0, y: 0 };
+  var r = wrap.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+function lbDist(a, b){
+  var dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+function lbStartPinch(tl){
+  var c = lbCenter();
+  var d0 = lbDist(tl[0], tl[1]);
+  LBS.pinch = {
+    d0: d0 > 0 ? d0 : 1,
+    s0: LBS.scale, x0: LBS.x, y0: LBS.y,
+    cx: c.x, cy: c.y,
+    mx: (tl[0].clientX + tl[1].clientX) / 2,
+    my: (tl[0].clientY + tl[1].clientY) / 2
+  };
+  LBS.pan = null;
+}
+
 /* 넘길 사진 목록 — 사진 탭과 같은 순서(늦은 날짜 먼저, 같은 날은 나중에 넣은 것 먼저) */
 function lbPhotos(t){
   var all = (t && t.photos ? t.photos : []).slice();
@@ -2155,11 +2208,13 @@ function showLightbox(opt){
       else $('lbCap').innerHTML = (opt.caption ? linkify(opt.caption) : '') + ' (사진을 불러오지 못했습니다)';
     });
   }
+  lbZoomReset(false);
   $('lightbox').classList.add('show');
   $('lightbox').setAttribute('aria-hidden', 'false');
   document.body.classList.add('locked');
 }
 function hideLightbox(fromPop){
+  lbZoomReset(false);
   $('lightbox').classList.remove('show');
   $('lightbox').setAttribute('aria-hidden', 'true');
   $('lbImg').removeAttribute('src');
@@ -4038,33 +4093,132 @@ $('lbDel').addEventListener('click', function(){ if (LB.opt && LB.opt.onDel) LB.
 $('lbPrev').addEventListener('click', function(){ lbStep(-1); });
 $('lbNext').addEventListener('click', function(){ lbStep(1); });
 
-/* 크게 보기에서 손가락 넘기기
-   · 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진
+/* 크게 보기에서 손가락 넘기기 · 핀치 확대 · 확대한 사진 끌어 이동
+   · 1배: 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진(기존 동작 그대로)
+   · 두 손가락: 펴면 확대(최대 5배), 오나리면 1배까지 좁힘 — 손가락 사이 중간점 기준
+   · 확대 중(> 1배): 한 손가락으로 끌면 확대된 사진 안을 이동, 사진 밖으로는 나가지 않게 제한
    · 세로로 그은 것·천천히 끈 것·짧게 튿 것은 넘기지 않는다(스크롤·누름과 섮이지 않게) */
 var LBTOUCH = null;
+function lbBlockClicks(){
+  LBS.blockClick = true;
+  LBS.movedAt = Date.now();
+  setTimeout(function(){ LBS.blockClick = false; }, 400);
+}
+/* 핀치·이동 끝에 생기는 엉뚱한 클릭(바탕을 눌러 닫힘 등)을 막는다 — 닫기·저장·별·삭제 같은 단추는 그대로 눌린다 */
+$('lightbox').addEventListener('click', function(e){
+  if (!LBS.blockClick) return;
+  if (e.target && e.target.closest && e.target.closest('button, a, input, textarea, [role="button"]')) return;
+  e.stopPropagation(); e.preventDefault();
+}, true);
 $('lightbox').addEventListener('touchstart', function(e){
   var tl = e.touches;
-  if (!tl || tl.length !== 1){ LBTOUCH = null; return; }
-  LBTOUCH = { x: tl[0].clientX, y: tl[0].clientY, dx: 0, dy: 0, t: Date.now() };
-}, { passive: true });
+  if (!tl || !tl.length) return;
+  if (tl.length >= 2){
+    if (!LB.opt) return;
+    LBTOUCH = null;
+    lbStartPinch(tl);
+    LBS.movedAt = Date.now();
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
+  if (tl.length === 1){
+    if (LBS.scale > 1.001){
+      LBTOUCH = null;
+      LBS.pan = { x: tl[0].clientX, y: tl[0].clientY, x0: LBS.x, y0: LBS.y, moved: false };
+    } else {
+      LBS.pan = null;
+      LBTOUCH = { x: tl[0].clientX, y: tl[0].clientY, dx: 0, dy: 0, t: Date.now() };
+    }
+  }
+}, { passive: false });
 $('lightbox').addEventListener('touchmove', function(e){
   var tl = e.touches;
-  if (!LBTOUCH || !tl || tl.length !== 1) return;
-  LBTOUCH.dx = tl[0].clientX - LBTOUCH.x;
-  LBTOUCH.dy = tl[0].clientY - LBTOUCH.y;
-}, { passive: true });
-$('lightbox').addEventListener('touchend', function(){
+  if (!tl || !tl.length) return;
+  if (tl.length >= 2 || (LBS.pinch && tl.length === 1)){
+    if (!LBS.pinch && tl.length >= 2) lbStartPinch(tl);
+    if (LBS.pinch && tl.length >= 2){
+      var d = lbDist(tl[0], tl[1]);
+      var sc = LBS.pinch.s0 * (d / LBS.pinch.d0);
+      if (sc > LB_MAX_SCALE) sc = LB_MAX_SCALE;
+      if (sc < 1) sc = 1;
+      var mx = (tl[0].clientX + tl[1].clientX) / 2;
+      var my = (tl[0].clientY + tl[1].clientY) / 2;
+      /* 핀치 시작 때 손가락 사이에 있던 사진의 점이 지금 중간점 밑에 오도록 */
+      var px = (LBS.pinch.mx - LBS.pinch.cx - LBS.pinch.x0) / LBS.pinch.s0;
+      var py = (LBS.pinch.my - LBS.pinch.cy - LBS.pinch.y0) / LBS.pinch.s0;
+      LBS.scale = sc;
+      LBS.x = (mx - LBS.pinch.cx) - px * sc;
+      LBS.y = (my - LBS.pinch.cy) - py * sc;
+      lbZoomClamp();
+      lbZoomApply(false);
+      LBS.movedAt = Date.now();
+      if (e.cancelable) e.preventDefault();
+    }
+    return;
+  }
+  if (LBS.pan && tl.length === 1 && LBS.scale > 1.001){
+    var dx = tl[0].clientX - LBS.pan.x, dy = tl[0].clientY - LBS.pan.y;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) LBS.pan.moved = true;
+    LBS.x = LBS.pan.x0 + dx;
+    LBS.y = LBS.pan.y0 + dy;
+    lbZoomClamp();
+    lbZoomApply(false);
+    LBS.movedAt = Date.now();
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
+  if (LBTOUCH && tl.length === 1){
+    LBTOUCH.dx = tl[0].clientX - LBTOUCH.x;
+    LBTOUCH.dy = tl[0].clientY - LBTOUCH.y;
+  }
+}, { passive: false });
+$('lightbox').addEventListener('touchend', function(e){
+  var tl = e.touches;
+  if (LBS.pinch){
+    if (tl && tl.length >= 2) return;
+    LBS.pinch = null;
+    lbBlockClicks();
+    if (LBS.scale <= 1.02){
+      LBS.scale = 1; LBS.x = 0; LBS.y = 0;
+      lbZoomApply(true);
+      LBS.pan = null;
+    } else if (tl && tl.length === 1){
+      /* 한 손가락이 남아 있으면 그 손가락으로 이어서 이동 */
+      LBS.pan = { x: tl[0].clientX, y: tl[0].clientY, x0: LBS.x, y0: LBS.y, moved: true };
+    } else {
+      LBS.pan = null;
+    }
+    LBTOUCH = null;
+    return;
+  }
+  if (LBS.pan){
+    if (tl && tl.length === 1) return;
+    var wasPan = LBS.pan.moved;
+    LBS.pan = null;
+    LBTOUCH = null;
+    if (wasPan) lbBlockClicks();
+    return;
+  }
   var s = LBTOUCH;
   LBTOUCH = null;
   if (!s) return;
+  if (LBS.scale > 1.001) return;                       // 확대 중에는 넘기지 않는다
   var dx = Number(s.dx) || 0, dy = Number(s.dy) || 0;
   if (Date.now() - s.t > 1000) return;                 // 오래 끈 것은 넘기지 않는다
   if (Math.abs(dx) < 45) return;                       // 짧은 움직임은 누름으로 본다
   if (Math.abs(dx) < Math.abs(dy) * 1.2) return;       // 세로로 그은 것
   if (Math.abs(dy) > 90) return;
   lbStep(dx < 0 ? 1 : -1);                             // 왼쪽 → 다음, 오른쪽 → 이전
+}, { passive: true });
+$('lightbox').addEventListener('touchcancel', function(){
+  LBTOUCH = null;
+  if (LBS.pinch){ LBS.pinch = null; lbZoomClamp(); lbZoomApply(true); }
+  LBS.pan = null;
 });
-$('lightbox').addEventListener('touchcancel', function(){ LBTOUCH = null; });
+/* iOS Safari 자체 핀치 제스처(페이지 확대)를 막는다 */
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function(ev){
+  $('lightbox').addEventListener(ev, function(e){ if (e.cancelable) e.preventDefault(); }, { passive: false });
+});
 
 /* 크게 보기에서 키보드 ←/→ (‹ 이전 · › 다음 단추와 같은 방향) */
 document.addEventListener('keydown', function(e){
