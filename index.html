@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261217-29">
+<meta name="app-build" content="20261217-30">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -1447,15 +1447,31 @@ function hydratePhotos(root){
 
 /* 사진 한 장의 화면 주소
    · 방금 고른 사진(아직 올리기 전): 메모리에 든 dataURL
-   · 서버에 올라간 사진: 드라이브 썸네일 주소(목록은 작게, 크게 보기는 원본) */
+   · 서버에 올라간 사진: 목록은 드라이브 썸네일 w400, 크게 보기는 w2400(없으면 원본 주소) */
+function photoBigURL(p){
+  if (!p) return '';
+  if (p.fileId) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.fileId) + '&sz=w2400';
+  if (p.url) return p.url;
+  if (p.thumb) return String(p.thumb).replace(/sz=w\d+/, 'sz=w2400');
+  return '';
+}
 function photoURL(p, big){
   if (!p) return '';
+  if (big){
+    var local = PHMEM[p.id];
+    if (local && !p.fileId) return local;      /* 아직 안 올린 사진은 이 기기 원본 */
+    return photoBigURL(p) || local || '';
+  }
   if (PHMEM[p.id]) return PHMEM[p.id];
-  if (big) return p.url || p.thumb || '';
   return p.thumb || p.url || '';
 }
 
-/* 사진 줄이기 — 긴 변 1200px, JPEG 0.78 (아주 크면 900px·0.7로 한 번 더) */
+/* 사진 줄이기 — 짧은 변(가로·세로 중 작은 쪽) 1440px 기준이라
+   1080x2200 같은 세로로 긴 캡처·바우처도 원본 해상도 그대로 남는다(긴 변은 canvas 한도 4096px까지만).
+   JPEG 0.88로 시작해 전송 한도(1,800,000자)를 넘으면 품질 0.82 → 0.74 → 0.66,
+   그래도 넘을 때만 짧은 변 1080 → 900px로 줄인다. */
+var PH_MAX_CHARS = 1800000;      /* base64 문자열 길이 — 서버 한도 4MB보다 넉넉히 아래 */
+var PH_MAX_LONG = 4096;          /* 브라우저 canvas 최대 크기 안전장치 */
 function compressPhoto(file){
   return new Promise(function(res, rej){
     if (!file || (file.type && String(file.type).indexOf('image/') !== 0)){ rej(new Error('이미지 파일이 아닙니다')); return; }
@@ -1465,8 +1481,16 @@ function compressPhoto(file){
       img.onload = function(){
         var w = img.naturalWidth || img.width || 0, h = img.naturalHeight || img.height || 0;
         if (!w || !h){ rej(new Error('사진을 읽지 못했습니다')); return; }
-        function attempt(maxDim, q){
-          var sc = Math.min(1, maxDim / Math.max(w, h));
+        /* IndexedDB를 못 쓰면 localStorage에 들어가므로 더 작게 줄인다 */
+        var steps = PHDB_FAIL
+          ? [[1080, 0.78], [1080, 0.7], [900, 0.7]]
+          : [[1440, 0.88], [1440, 0.82], [1440, 0.74], [1440, 0.66], [1080, 0.78], [1080, 0.7], [900, 0.7]];
+        var k = 0;
+        function attempt(){
+          var shortMax = steps[k][0], q = steps[k][1];
+          var shortSide = Math.min(w, h), longSide = Math.max(w, h);
+          var sc = Math.min(1, shortMax / shortSide);
+          if (longSide * sc > PH_MAX_LONG) sc = PH_MAX_LONG / longSide;
           var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
           var cv = document.createElement('canvas');
           cv.width = cw; cv.height = ch;
@@ -1478,12 +1502,10 @@ function compressPhoto(file){
             g.drawImage(img, 0, 0, cw, ch);
           } catch (e) { rej(e); return; }
           var url = cv.toDataURL('image/jpeg', q);
-          if (url.length > 1100000 && maxDim > 900){ attempt(900, 0.7); return; }
+          if (url.length > PH_MAX_CHARS && k < steps.length - 1){ k++; attempt(); return; }
           res({ dataUrl: url, w: cw, h: ch });
         }
-        /* IndexedDB를 못 쓰면 localStorage에 들어가므로 더 작게 줄인다 */
-        if (PHDB_FAIL) attempt(900, 0.7);
-        else attempt(1200, 0.78);
+        attempt();
       };
       img.onerror = function(){ rej(new Error('사진을 읽지 못했습니다')); };
       img.src = String(fr.result);
@@ -2195,17 +2217,31 @@ function showLightbox(opt){
   st.classList.toggle('hide', !opt.onStar);
   $('lbDel').classList.toggle('hide', !opt.onDel);
   var img = $('lbImg');
+  img.onerror = null;
   img.removeAttribute('src');
   img.alt = opt.caption || '';
+  function lbFail(){
+    $('lbCap').innerHTML = (opt.caption ? linkify(opt.caption) : '') + ' (사진을 불러오지 못했습니다)';
+  }
   if (opt.dataUrl) img.src = opt.dataUrl;
   else if (opt.id){
     var t = trip();
     var p = t ? photoById(t, opt.id) : null;
     var direct = p ? photoURL(p, true) : '';
-    if (direct) img.src = direct;
+    var small = p ? (p.thumb || '') : '';
+    if (direct){
+      var triedSmall = false;
+      img.onerror = function(){
+        /* 크게 보기용 w2400이 안 열리면 목록 썸네일 → 이 기기 사본 순으로 내려간다 */
+        if (!triedSmall && small && img.src !== small){ triedSmall = true; img.src = small; return; }
+        img.onerror = null;
+        phGet(opt.id).then(function(url){ if (url) img.src = url; else lbFail(); });
+      };
+      img.src = direct;
+    }
     else phGet(opt.id).then(function(url){
       if (url) img.src = url;
-      else $('lbCap').innerHTML = (opt.caption ? linkify(opt.caption) : '') + ' (사진을 불러오지 못했습니다)';
+      else lbFail();
     });
   }
   lbZoomReset(false);
