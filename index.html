@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261217-32">
+<meta name="app-build" content="20261217-33">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -507,7 +507,14 @@
   .lightbox .btn{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff;}
   .lightbox .btn.on{background:#f5a524;border-color:#f5a524;color:#1a1206;}
   .lb-img{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 10px;position:relative;width:100%;max-width:1000px;margin:0 auto;overflow:hidden;touch-action:none;}
-  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;touch-action:none;user-select:none;-webkit-user-drag:none;transform-origin:center center;will-change:transform;transition:transform .18s ease;}
+  .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;touch-action:none;user-select:none;-webkit-user-drag:none;transform-origin:center center;transition:transform .18s ease;}
+  /* 세로로 긴 사진(높이/폭 ≥ 1.8)은 화면 높이에 맞춰 줄이지 않고 가로 폭에 꽉 맞춰 그린다.
+     폭이 100px 안팎으로 줄면 그 저해상도 그림을 확대해 글자가 뭉개지기 때문이다.
+     1배일 때는 한 손가락 위아래 스크롤로 읽고, 두 손가락으로 확대하면 그때는 우리가 직접 움직인다. */
+  .lb-img.tall{align-items:flex-start;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;}
+  .lb-img.tall img{width:100%;max-width:100%;max-height:none;height:auto;object-fit:contain;border-radius:6px;transform-origin:top center;touch-action:pan-y;}
+  .lb-img.tall.zoomed img{touch-action:none;}
+  .lb-img.tall .lb-nav{position:fixed;top:50%;}
   .lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:38px;height:38px;padding:0 0 2px;
     display:flex;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;
     background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:20px;line-height:1;}
@@ -2171,8 +2178,63 @@ var LB = { opt: null, i: 0, n: 0, go: null };
 /* 크게 보기 사진 확대 — 두 손가락으로 펴면 확대(최대 5배), 오나리면 좁혀 1배까지.
    확대 중(scale > 1)에는 한 손가락으로 확대된 사진 안을 끌어 이동한다.
    사진을 바꾸거나 크게 보기를 닫으면 1배·원위치로 돌린다. */
-var LBS = { scale: 1, x: 0, y: 0, pinch: null, pan: null, movedAt: 0, blockClick: false };
-var LB_MAX_SCALE = 5;
+var LBS = { scale: 1, x: 0, y: 0, pinch: null, pan: null, movedAt: 0, blockClick: false, noPinch: false, t0: null };
+var LB_MAX_SCALE = 8;
+var LB_TALL_RATIO = 1.8;
+
+function lbWrap(){ return $('lbImgWrap'); }
+function lbIsTall(){ var w = lbWrap(); return !!(w && w.classList && w.classList.contains('tall')); }
+/* 세로로 긴 사진인지 보고 tall 클래스를 붙인다 — 붙으면 가로 100% 폭으로 다시 그려져 원본 해상도로 선명해진다 */
+function lbCheckTall(){
+  var img = $('lbImg'), w = lbWrap();
+  if (!img || !w) return;
+  var iw = img.naturalWidth || 0, ih = img.naturalHeight || 0;
+  w.classList.toggle('tall', iw > 0 && ih > 0 && (ih / iw) >= LB_TALL_RATIO);
+  if (w.scrollTop) w.scrollTop = 0;
+  LBS.t0 = null;
+  lbTouchMode();
+}
+/* tall 사진은 1배일 때만 브라우저 스크롤을 쓰고, 확대 중에는 우리가 끈다 */
+function lbTouchMode(){
+  var w = lbWrap();
+  if (!w) return;
+  if (!lbIsTall()){ w.style.touchAction = ''; w.classList.remove('zoomed'); return; }
+  var zoomed = LBS.scale > 1.001;
+  w.classList.toggle('zoomed', zoomed);
+  w.style.touchAction = zoomed ? 'none' : 'pan-y';
+}
+function lbTallClear(){
+  var w = lbWrap();
+  if (!w) return;
+  w.classList.remove('tall'); w.classList.remove('zoomed');
+  w.style.touchAction = '';
+  if (w.scrollTop) w.scrollTop = 0;
+  LBS.t0 = null;
+}
+/* 확대를 시작할 때 스크롤을 0으로 올리고 그만큼을 transform 으로 옮긴다 — 보이는 자리는 그대로 */
+function lbTallFlatten(){
+  var w = lbWrap();
+  if (!w || !lbIsTall() || LBS.scale !== 1) return;
+  var s = w.scrollTop || 0;
+  if (s) w.scrollTop = 0;
+  LBS.x = 0; LBS.y = -s;
+  lbZoomApply(false);
+  lbTouchMode();
+}
+/* 1배로 돌아왔을 때 — 지금 보이는 자리를 스크롤 위치로 되돌려 놓는다 */
+function lbTallScrollTo(s){
+  var w = lbWrap(), img = $('lbImg');
+  LBS.scale = 1; LBS.x = 0; LBS.y = 0; LBS.t0 = null; LBS.pinch = null; LBS.pan = null;
+  if (img){ img.style.transition = 'none'; img.style.transform = ''; }
+  if (!w) return;
+  var max = img ? Math.max(0, img.clientHeight - w.clientHeight) : 0;
+  var v = Number(s) || 0;
+  if (v < 0) v = 0;
+  if (v > max) v = max;
+  w.classList.remove('zoomed');
+  w.style.touchAction = 'pan-y';
+  w.scrollTop = v;
+}
 function lbZoomApply(anim){
   var img = $('lbImg');
   if (!img) return;
@@ -2187,15 +2249,25 @@ function lbZoomClamp(){
   var vw = Math.max(0, wrap.clientWidth - 20);   /* 좌우 패딩 10px씩 */
   var vh = Math.max(0, wrap.clientHeight);
   var mx = Math.max(0, (img.clientWidth * LBS.scale - vw) / 2);
-  var my = Math.max(0, (img.clientHeight * LBS.scale - vh) / 2);
   if (LBS.x > mx) LBS.x = mx;
   if (LBS.x < -mx) LBS.x = -mx;
+  if (lbIsTall() && LBS.t0 != null){
+    /* 세로 긴 사진은 위쪽 끝을 기준으로 확대한다 — 위로는 끝까지, 아래로는 사진 끝까지만 */
+    var rw = wrap.getBoundingClientRect();
+    var yTop = rw.top - LBS.t0;
+    var yBot = rw.top + vh - LBS.t0 - img.clientHeight * LBS.scale;
+    if (LBS.y > yTop) LBS.y = yTop;
+    if (LBS.y < yBot) LBS.y = yBot;
+    return;
+  }
+  var my = Math.max(0, (img.clientHeight * LBS.scale - vh) / 2);
   if (LBS.y > my) LBS.y = my;
   if (LBS.y < -my) LBS.y = -my;
 }
 function lbZoomReset(anim){
-  LBS.scale = 1; LBS.x = 0; LBS.y = 0; LBS.pinch = null; LBS.pan = null;
+  LBS.scale = 1; LBS.x = 0; LBS.y = 0; LBS.pinch = null; LBS.pan = null; LBS.noPinch = false; LBS.t0 = null;
   lbZoomApply(anim === true);
+  lbTouchMode();
 }
 function lbCenter(){
   var wrap = $('lbImgWrap');
@@ -2208,15 +2280,33 @@ function lbDist(a, b){
   return Math.sqrt(dx * dx + dy * dy);
 }
 function lbStartPinch(tl){
+  var img = $('lbImg');
+  var tall = lbIsTall();
+  if (tall) lbTallFlatten();
   var c = lbCenter();
   var d0 = lbDist(tl[0], tl[1]);
-  LBS.pinch = {
+  var mx = (tl[0].clientX + tl[1].clientX) / 2;
+  var my = (tl[0].clientY + tl[1].clientY) / 2;
+  var p = {
     d0: d0 > 0 ? d0 : 1,
     s0: LBS.scale, x0: LBS.x, y0: LBS.y,
     cx: c.x, cy: c.y,
-    mx: (tl[0].clientX + tl[1].clientX) / 2,
-    my: (tl[0].clientY + tl[1].clientY) / 2
+    mx: mx, my: my,
+    tall: tall
   };
+  if (tall && img){
+    /* transform-origin 이 위쪽 가운데 — 손가락 사이의 점이 그 자리에 남도록 확대한다 */
+    var r = img.getBoundingClientRect();
+    var W = img.clientWidth || 0;
+    var s0 = LBS.scale || 1;
+    p.w = W;
+    p.ox = r.left - LBS.x - W / 2 * (1 - s0) + W / 2;
+    p.oy = r.top - LBS.y;
+    p.px = (mx - r.left) / s0;
+    p.py = (my - r.top) / s0;
+    LBS.t0 = p.oy;
+  }
+  LBS.pinch = p;
   LBS.pan = null;
 }
 
@@ -2250,8 +2340,12 @@ function showLightbox(opt){
   $('lbDel').classList.toggle('hide', !opt.onDel);
   var img = $('lbImg');
   img.onerror = null;
+  img.onload = null;
   img.removeAttribute('src');
   img.alt = opt.caption || '';
+  lbTallClear();
+  lbZoomReset(false);
+  img.onload = lbCheckTall;   /* 세로로 긴 사진이면 가로 폭에 맞춰 선명하게 */
   function lbFail(){
     $('lbCap').innerHTML = (opt.caption ? linkify(opt.caption) : '') + ' (사진을 불러오지 못했습니다)';
   }
@@ -2285,7 +2379,9 @@ function hideLightbox(fromPop){
   lbZoomReset(false);
   $('lightbox').classList.remove('show');
   $('lightbox').setAttribute('aria-hidden', 'true');
+  $('lbImg').onload = null;
   $('lbImg').removeAttribute('src');
+  lbTallClear();
   $('lbCount').textContent = '';
   LB.opt = null; LB.go = null; LB.i = 0; LB.n = 0;
   if (!$('backdrop').classList.contains('show')) document.body.classList.remove('locked');
@@ -4182,7 +4278,7 @@ $('lightbox').addEventListener('touchstart', function(e){
   var tl = e.touches;
   if (!tl || !tl.length) return;
   if (tl.length >= 2){
-    if (!LB.opt) return;
+    if (!LB.opt || LBS.noPinch) return;
     LBTOUCH = null;
     lbStartPinch(tl);
     LBS.movedAt = Date.now();
@@ -4190,6 +4286,7 @@ $('lightbox').addEventListener('touchstart', function(e){
     return;
   }
   if (tl.length === 1){
+    LBS.noPinch = false;
     if (LBS.scale > 1.001){
       LBTOUCH = null;
       LBS.pan = { x: tl[0].clientX, y: tl[0].clientY, x0: LBS.x, y0: LBS.y, moved: false };
@@ -4203,7 +4300,7 @@ $('lightbox').addEventListener('touchmove', function(e){
   var tl = e.touches;
   if (!tl || !tl.length) return;
   if (tl.length >= 2 || (LBS.pinch && tl.length === 1)){
-    if (!LBS.pinch && tl.length >= 2) lbStartPinch(tl);
+    if (!LBS.pinch && tl.length >= 2 && !LBS.noPinch) lbStartPinch(tl);
     if (LBS.pinch && tl.length >= 2){
       var d = lbDist(tl[0], tl[1]);
       var sc = LBS.pinch.s0 * (d / LBS.pinch.d0);
@@ -4211,6 +4308,27 @@ $('lightbox').addEventListener('touchmove', function(e){
       if (sc < 1) sc = 1;
       var mx = (tl[0].clientX + tl[1].clientX) / 2;
       var my = (tl[0].clientY + tl[1].clientY) / 2;
+      if (LBS.pinch.tall){
+        var p = LBS.pinch;
+        var ty = my - p.py * sc - p.oy;
+        if (sc <= 1.001){
+          /* 1배까지 오므리면 다시 손가락 스크롤 모드로 돌아간다 */
+          lbTallScrollTo(-ty);
+          LBS.noPinch = true;
+          LBS.movedAt = Date.now();
+          if (e.cancelable) e.preventDefault();
+          return;
+        }
+        LBS.scale = sc;
+        LBS.x = (mx - p.ox) - (p.px - p.w / 2) * sc;
+        LBS.y = ty;
+        lbZoomClamp();
+        lbZoomApply(false);
+        lbTouchMode();
+        LBS.movedAt = Date.now();
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
       /* 핀치 시작 때 손가락 사이에 있던 사진의 점이 지금 중간점 밑에 오도록 */
       var px = (LBS.pinch.mx - LBS.pinch.cx - LBS.pinch.x0) / LBS.pinch.s0;
       var py = (LBS.pinch.my - LBS.pinch.cy - LBS.pinch.y0) / LBS.pinch.s0;
@@ -4242,14 +4360,20 @@ $('lightbox').addEventListener('touchmove', function(e){
 }, { passive: false });
 $('lightbox').addEventListener('touchend', function(e){
   var tl = e.touches;
+  if (!tl || !tl.length) LBS.noPinch = false;
   if (LBS.pinch){
     if (tl && tl.length >= 2) return;
+    var ptall = LBS.pinch.tall;
     LBS.pinch = null;
     lbBlockClicks();
     if (LBS.scale <= 1.02){
-      LBS.scale = 1; LBS.x = 0; LBS.y = 0;
-      lbZoomApply(true);
-      LBS.pan = null;
+      if (ptall && lbIsTall()) lbTallScrollTo(-LBS.y);
+      else {
+        LBS.scale = 1; LBS.x = 0; LBS.y = 0;
+        lbZoomApply(true);
+        lbTouchMode();
+        LBS.pan = null;
+      }
     } else if (tl && tl.length === 1){
       /* 한 손가락이 남아 있으면 그 손가락으로 이어서 이동 */
       LBS.pan = { x: tl[0].clientX, y: tl[0].clientY, x0: LBS.x, y0: LBS.y, moved: true };
