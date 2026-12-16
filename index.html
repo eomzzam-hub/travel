@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261217-30">
+<meta name="app-build" content="20261217-31">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -1447,13 +1447,33 @@ function hydratePhotos(root){
 
 /* 사진 한 장의 화면 주소
    · 방금 고른 사진(아직 올리기 전): 메모리에 든 dataURL
-   · 서버에 올라간 사진: 목록은 드라이브 썸네일 w400, 크게 보기는 w2400(없으면 원본 주소) */
+   · 서버에 올라간 사진: 목록은 드라이브 썸네일 w400,
+     크게 보기는 구글 포토 원본 주소(lh3 …=s0) — 드라이브 썸네일 생성기의 리사이즈·재압축을 거치지 않는다 */
 function photoBigURL(p){
   if (!p) return '';
-  if (p.fileId) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.fileId) + '&sz=w2400';
+  if (p.fileId) return 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(p.fileId) + '=s0';
   if (p.url) return p.url;
   if (p.thumb) return String(p.thumb).replace(/sz=w\d+/, 'sz=w2400');
   return '';
+}
+/* 크게 보기에서 차례로 시도할 주소
+   원본(…=s0) → 드라이브 썸네일 w2400 → 목록 썸네일 w400 → 이 기기 사본 */
+function photoBigChain(p){
+  var out = [];
+  function push(u){
+    u = u ? String(u) : '';
+    if (u && out.indexOf(u) < 0) out.push(u);
+  }
+  if (!p) return out;
+  var local = PHMEM[p.id] || '';
+  if (local && !p.fileId){ push(local); return out; }   /* 아직 안 올린 사진은 이 기기 원본 */
+  if (p.fileId){
+    push(photoBigURL(p));                                                               /* 원본 화질 */
+    push('https://drive.google.com/thumbnail?id=' + encodeURIComponent(p.fileId) + '&sz=w2400');
+  } else if (p.url) push(p.url);
+  push(p.thumb);
+  push(local);
+  return out;
 }
 function photoURL(p, big){
   if (!p) return '';
@@ -2227,17 +2247,17 @@ function showLightbox(opt){
   else if (opt.id){
     var t = trip();
     var p = t ? photoById(t, opt.id) : null;
-    var direct = p ? photoURL(p, true) : '';
-    var small = p ? (p.thumb || '') : '';
-    if (direct){
-      var triedSmall = false;
+    var chain = p ? photoBigChain(p) : [];
+    if (chain.length){
+      var at = 0;
       img.onerror = function(){
-        /* 크게 보기용 w2400이 안 열리면 목록 썸네일 → 이 기기 사본 순으로 내려간다 */
-        if (!triedSmall && small && img.src !== small){ triedSmall = true; img.src = small; return; }
+        /* 원본이 안 열리면 w2400 → w400 → 이 기기 사본 순으로 내려간다 */
+        at++;
+        if (at < chain.length){ img.src = chain[at]; return; }
         img.onerror = null;
         phGet(opt.id).then(function(url){ if (url) img.src = url; else lbFail(); });
       };
-      img.src = direct;
+      img.src = chain[0];
     }
     else phGet(opt.id).then(function(url){
       if (url) img.src = url;
