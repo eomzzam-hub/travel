@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261218-34">
+<meta name="app-build" content="20261218-35">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -90,7 +90,7 @@
 
   /* ---------- trip chips ---------- */
   .tripbar{
-    display:flex;gap:7px;overflow-x:auto;padding:11px 14px 0;
+    display:flex;gap:7px;overflow-x:auto;padding:11px 0 0 14px;
     max-width:720px;margin:0 auto;-webkit-overflow-scrolling:touch;
     scrollbar-width:none;
   }
@@ -105,6 +105,13 @@
   .chip:active{transform:scale(.98);}
   .chip.on{background:var(--text);border-color:var(--text);color:var(--bg);}
   .chip.add{border-style:dashed;background:transparent;color:var(--faint);}
+  /* 여행 칩이 길어져도 계산기 단추는 오른쪽 끝에 붙어 늘 누를 수 있게 */
+  .calcfix{
+    position:sticky;right:0;z-index:2;flex:0 0 auto;margin-left:auto;
+    display:flex;align-items:center;padding:0 14px 0 10px;
+    background:linear-gradient(90deg,rgba(0,0,0,0) 0,var(--bg) 10px);
+  }
+  .chip.calc{border-style:solid;background:var(--panel);color:var(--text);}
 
   .wrap{max-width:720px;margin:0 auto;padding:0 14px;}
 
@@ -145,6 +152,50 @@
     cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;
   }
   .fxline span{margin-left:auto;color:var(--accent);font-weight:800;}
+
+  /* ---------- 빠른 환율 계산기 ---------- */
+  .calc-curs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+  .calc-cur{
+    appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--muted);
+    font-size:12px;font-weight:800;letter-spacing:-.01em;padding:7px 10px;border-radius:999px;
+    cursor:pointer;white-space:nowrap;
+  }
+  .calc-cur:active{transform:scale(.98);}
+  .calc-cur.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
+  .calc-rate{
+    display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:11px;padding:8px 10px;margin-bottom:12px;font-size:12.5px;font-weight:800;
+    color:var(--text);font-variant-numeric:tabular-nums;
+  }
+  .calc-rate span{flex:1 1 auto;min-width:0;}
+  .calc-rate button{
+    appearance:none;flex:0 0 auto;border:1px solid var(--line);background:var(--panel);
+    color:var(--accent);font-size:11.5px;font-weight:800;padding:6px 10px;border-radius:9px;cursor:pointer;
+  }
+  .calc-rate-edit{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--panel2);
+    border:1px solid var(--line);border-radius:11px;padding:8px 10px;margin:-4px 0 12px;
+    font-size:12px;font-weight:800;color:var(--muted);
+  }
+  .calc-rate-edit input{
+    width:96px;text-align:right;font-family:inherit;font-size:14px;font-weight:800;color:var(--text);
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 8px;
+    font-variant-numeric:tabular-nums;appearance:none;-webkit-appearance:none;
+  }
+  .calc-rate-edit input:focus{outline:none;border-color:var(--accent);}
+  .calc-rate-edit .btn{font-size:12px;padding:7px 10px;}
+  .calc-field .amount-wrap input{padding-right:54px;}
+  .calc-field .amount-wrap i{right:12px;}
+  .calc-eq{text-align:center;color:var(--faint);font-size:15px;font-weight:800;line-height:1;margin:0 0 8px;}
+  .calc-quick{display:flex;gap:6px;margin:2px 0 12px;}
+  .calc-quick button{
+    flex:1 1 0;appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--text);
+    font-size:12px;font-weight:800;padding:10px 4px;border-radius:10px;cursor:pointer;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .calc-quick button:active{background:var(--panel2);}
+  .calc-quick button.clr{color:var(--muted);}
+  .calc-note{font-size:11px;color:var(--faint);font-weight:700;line-height:1.55;margin:0 2px;}
 
   /* ---------- categories ---------- */
   .cats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 0;}
@@ -1912,6 +1963,7 @@ function renderTrips(){
     return '<button class="chip' + (on ? ' on' : '') + '" type="button" data-trip="' + esc(t.id) + '">' + esc(t.name) + '</button>';
   }).join('');
   if (!isViewer()) h += '<button class="chip add" type="button" data-act="newtrip">+ 새 여행</button>';
+  h += '<span class="calcfix"><button class="chip calc" type="button" id="btnCalc" aria-label="빠른 환율 계산기" title="빠른 환율 계산기">💱 계산기</button></span>';
   $('tripBar').innerHTML = h;
 }
 
@@ -3580,6 +3632,219 @@ function openTrip(t, isNew){
   });
 }
 
+/* ---------------------------------------------------------------- 빠른 환율 계산기
+   나라별 빠른 환율 계산 — 통화 5종(VND·JPY·USD·THB·PHP)을 고르고 현지 금액과 원화를
+   양방향으로 바로 바꿔 본다. 환율은 여행 설정의 현재 환율(rateOf)을 그대로 읽고,
+   「환율 수정」으로 고친 값은 앱이 저장하는 칸(달러 fxUSD, 현지 통화 fxLocal·fxPHP)이 있으면
+   그 칸에 저장하고, 나머지 통화는 이 기기(travel.calcRates)에만 둔다. */
+var CALC_CURS = [
+  { k:'VND', flag:'🇻🇳', name:'베트남 동' },
+  { k:'JPY', flag:'🇯🇵', name:'일본 엔' },
+  { k:'USD', flag:'🇺🇸', name:'미국 달러' },
+  { k:'THB', flag:'🇹🇭', name:'태국 바트' },
+  { k:'PHP', flag:'🇵🇭', name:'필리핀 페소' }
+];
+var CALC_MAP = {};
+CALC_CURS.forEach(function(c){ CALC_MAP[c.k] = c; });
+var CALC_QUICK = {
+  VND: [10000, 50000, 100000],
+  JPY: [100, 1000, 5000],
+  USD: [1, 5, 10],
+  THB: [100, 500, 1000],
+  PHP: [100, 500, 1000]
+};
+var CALC_QUICK_LABEL = {
+  VND: ['+1만', '+5만', '+10만'],
+  JPY: ['+100', '+1000', '+5000'],
+  USD: ['+1', '+5', '+10'],
+  THB: ['+100', '+500', '+1000'],
+  PHP: ['+100', '+500', '+1000']
+};
+var CALC_UNIT = { VND:'동', JPY:'엔', USD:'달러', THB:'바트', PHP:'페소' };
+function calcOverrides(){
+  try {
+    var m = JSON.parse(localStorage.getItem('travel.calcRates') || '{}');
+    return (m && typeof m === 'object') ? m : {};
+  } catch (e) { return {}; }
+}
+function calcRateKey(t, cur){ return (t ? t.id : '_') + ':' + cur; }
+function calcRateOf(t, cur){
+  var ov = calcOverrides();
+  var v = Number(ov[calcRateKey(t, cur)]);
+  if (v > 0) return v;
+  if (t) return rateOf(t, cur);
+  if (cur === 'USD') return DEFAULT_FX_USD;
+  if (LOCAL[cur]) return LOCAL[cur].def;
+  return 1;
+}
+function calcRateText(cur, rate){
+  if (cur === 'USD') return '1달러 = ' + numF(rate, 2) + '원';
+  return localQ(cur) + ' = ' + numF(rate, 2) + '원';
+}
+/* 입력한 글자를 천 단위 쉼표가 든 숫자 글로 — dec 0 이면 정수만, 있으면 소수점 한 번까지 */
+function calcClean(s, dec){
+  s = String(s == null ? '' : s).replace(/,/g, '');
+  var ip = '', dp = '', dot = false;
+  for (var i = 0; i < s.length; i++){
+    var ch = s.charAt(i);
+    if (ch >= '0' && ch <= '9'){
+      if (!dot) ip += ch;
+      else if (dp.length < dec) dp += ch;
+    } else if (ch === '.' && !dot && dec > 0){
+      dot = true;
+    }
+  }
+  var has = !!(ip || dot);
+  ip = ip.replace(/^0+(?=\d)/, '');
+  var head = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  if (dot && !head) head = '0';
+  return {
+    text: has ? head + (dot ? '.' + dp : '') : '',
+    val: has ? (Number((ip || '0') + (dot ? '.' + (dp || '0') : '')) || 0) : 0
+  };
+}
+/* 원화 칸 — 숫자만 받아 천 단위 쉼표 */
+function calcDigits(s){
+  s = String(s == null ? '' : s).replace(/,/g, '');
+  var ip = '';
+  for (var i = 0; i < s.length; i++){
+    var ch = s.charAt(i);
+    if (ch >= '0' && ch <= '9') ip += ch;
+  }
+  ip = ip.replace(/^0+(?=\d)/, '');
+  var head = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return { text: head, val: ip ? Number(ip) : 0 };
+}
+function openCalc(){
+  var t = trip();
+  var lc = t ? localCurOf(t) : 'VND';
+  var cur = CALC_MAP[lc] ? lc : 'VND';
+
+  var html = ''
+    + '<div class="calc-curs" id="calcCurs">'
+    + CALC_CURS.map(function(c){
+        return '<button type="button" class="calc-cur" data-calc-cur="' + c.k + '">'
+          + c.flag + ' ' + esc(c.name) + ' (' + c.k + ')</button>';
+      }).join('')
+    + '</div>'
+    + '<div class="calc-rate"><span id="calcRateText"></span>'
+    + '<button type="button" id="calcRateEdit">환율 수정</button></div>'
+    + '<div class="calc-rate-edit hide" id="calcRateBox">'
+    + '<span id="calcRateLab"></span>'
+    + '<input type="text" id="calcRateIn" inputmode="decimal" aria-label="환율" autocomplete="off">'
+    + '<span>원</span>'
+    + '<button type="button" class="btn primary" id="calcRateApply">적용</button>'
+    + '<button type="button" class="btn" id="calcRateCancel">취소</button>'
+    + '</div>'
+    + '<div class="f calc-field"><span>현지 금액</span>'
+    + '<span class="amount-wrap"><input type="text" id="calcLocal" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="현지 금액">'
+    + '<i id="calcLocalUnit"></i></span></div>'
+    + '<div class="calc-eq" aria-hidden="true">⇅</div>'
+    + '<div class="f calc-field"><span>한국 돈 (원)</span>'
+    + '<span class="amount-wrap"><input type="text" id="calcKrw" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="한국 돈 (원)"><i>원</i></span></div>'
+    + '<div class="calc-quick" id="calcQuick"></div>'
+    + '<div class="calc-note">환율은 이 여행의 설정값을 씁니다. 통화를 바꿔도 입력한 원화는 그대로 남습니다.</div>';
+
+  openSheet('빠른 환율 계산기', t ? t.name : '이 기기에 저장', html, function(){
+    function rateNow(){ return calcRateOf(t, cur); }
+    function paintCur(){
+      var pills = $('calcCurs') ? $('calcCurs').querySelectorAll('.calc-cur') : [];
+      for (var i = 0; i < pills.length; i++) pills[i].classList.toggle('on', pills[i].getAttribute('data-calc-cur') === cur);
+      $('calcRateText').textContent = calcRateText(cur, rateNow());
+      $('calcLocalUnit').textContent = CALC_UNIT[cur] || cur;
+      var qi = $('calcQuick');
+      var vals = CALC_QUICK[cur] || [], labs = CALC_QUICK_LABEL[cur] || [];
+      qi.innerHTML = labs.map(function(lab, j){
+          return '<button type="button" data-calc-add="' + vals[j] + '">' + lab + '</button>';
+        }).join('')
+        + '<button type="button" class="clr" id="calcClear">지우기</button>';
+      var inp = $('calcLocal');
+      if (inp) inp.setAttribute('inputmode', curDec(cur) > 0 ? 'decimal' : 'numeric');
+    }
+    function hideRateBox(){ $('calcRateBox').classList.add('hide'); }
+    function setLocal(v){ $('calcLocal').value = v > 0 ? numF(v, curDec(cur)) : ''; }
+    function fromLocal(){
+      var c = calcClean($('calcLocal').value, curDec(cur));
+      $('calcLocal').value = c.text;
+      if (!(c.val > 0)){ $('calcKrw').value = ''; return; }
+      $('calcKrw').value = num(convToKrw(cur, c.val, rateNow()));
+    }
+    function toLocalFromKrw(){
+      var c = calcDigits($('calcKrw').value);
+      $('calcKrw').value = c.text;
+      if (!(c.val > 0)){ $('calcLocal').value = ''; return; }
+      $('calcLocal').value = numF(fromKrw(cur, c.val, rateNow()), curDec(cur));
+    }
+
+    paintCur();
+
+    $('calcCurs').addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-calc-cur]') : null;
+      if (!b) return;
+      var next = b.getAttribute('data-calc-cur');
+      if (next === cur || !CALC_MAP[next]) return;
+      var krw = numVal($('calcKrw').value);
+      cur = next;
+      hideRateBox();
+      paintCur();
+      if (krw > 0) setLocal(fromKrw(cur, krw, rateNow()));
+      else { $('calcLocal').value = ''; $('calcKrw').value = ''; }
+    });
+
+    $('calcQuick').addEventListener('click', function(e){
+      var clr = e.target.closest ? e.target.closest('#calcClear') : null;
+      if (clr){ $('calcLocal').value = ''; $('calcKrw').value = ''; return; }
+      var b = e.target.closest ? e.target.closest('[data-calc-add]') : null;
+      if (!b) return;
+      var add = Number(b.getAttribute('data-calc-add')) || 0;
+      var curVal = calcClean($('calcLocal').value, curDec(cur)).val;
+      var nv = roundCur(cur, curVal + add);
+      $('calcLocal').value = nv > 0 ? numF(nv, curDec(cur)) : '';
+      $('calcKrw').value = nv > 0 ? num(convToKrw(cur, nv, rateNow())) : '';
+    });
+
+    $('calcLocal').addEventListener('input', fromLocal);
+    $('calcKrw').addEventListener('input', toLocalFromKrw);
+
+    $('calcRateEdit').addEventListener('click', function(){
+      var box = $('calcRateBox');
+      if (!box.classList.contains('hide')){ hideRateBox(); return; }
+      $('calcRateLab').textContent = (cur === 'USD' ? '1달러 =' : localQ(cur) + ' =');
+      $('calcRateIn').value = numF(rateNow(), 4);
+      box.classList.remove('hide');
+      try { $('calcRateIn').focus(); $('calcRateIn').select(); } catch (e) {}
+    });
+    $('calcRateCancel').addEventListener('click', hideRateBox);
+    function applyRate(){
+      var r = numVal($('calcRateIn').value);
+      if (!(r > 0)){ toast('환율을 입력하세요'); try { $('calcRateIn').focus(); } catch (e) {} return; }
+      var lt = t ? (liveTrip(t.id) || t) : null;
+      var wrote = false, key = calcRateKey(t, cur), ov = calcOverrides();
+      if (lt && !isViewer()){
+        if (cur === 'USD'){ lt.fxUSD = r; wrote = true; }
+        else if (cur === localCurOf(lt)){
+          lt.fxLocal = r;
+          if (cur === 'VND') lt.fx = legacyVndFromLocal(r);
+          if (cur === 'PHP') lt.fxPHP = r;
+          wrote = true;
+        } else if (cur === 'PHP'){ lt.fxPHP = r; wrote = true; }
+      }
+      if (wrote){ t = lt; if (ov[key] != null) delete ov[key]; save(); }
+      else { ov[key] = r; }
+      try { localStorage.setItem('travel.calcRates', JSON.stringify(ov)); } catch (e) {}
+      hideRateBox();
+      $('calcRateText').textContent = calcRateText(cur, rateNow());
+      if (calcClean($('calcLocal').value, curDec(cur)).val > 0) fromLocal();
+      else toLocalFromKrw();
+      toast(wrote ? '환율을 저장했습니다' : '이 기기 계산기에만 적용했습니다');
+    }
+    $('calcRateApply').addEventListener('click', applyRate);
+    $('calcRateIn').addEventListener('keydown', function(e){
+      if (e.key === 'Enter'){ e.preventDefault(); applyRate(); }
+    });
+  });
+}
+
 /* ---------------------------------------------------------------- 내보내기 */
 function download(text, name, type){
   var blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
@@ -4458,6 +4723,10 @@ document.addEventListener('click', function(e){
     navPushView();
     return;
   }
+
+  /* 빠른 환율 계산기 — 보기 전용(RYAN)에서도 쓸 수 있다 */
+  el = e.target.closest('#btnCalc');
+  if (el){ openCalc(); return; }
 
   el = e.target.closest('[data-cat]');
   if (el){
