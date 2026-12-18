@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="travel">
-<meta name="app-build" content="20261217-33">
+<meta name="app-build" content="20261218-34">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
@@ -189,12 +189,18 @@
   }
 
   /* ---------- panel / expense list ---------- */
-  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 8px;}
-  .sectionhead .shl{display:flex;align-items:baseline;gap:7px;min-width:0;}
+  .sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 8px;flex-wrap:wrap;}
+  .sectionhead .shl{display:flex;align-items:baseline;gap:7px;min-width:0;white-space:nowrap;}
   .sectionhead b{font-size:13.5px;font-weight:800;letter-spacing:-.01em;}
   .sectionhead .cnt{font-size:11.5px;color:var(--faint);font-weight:700;font-variant-numeric:tabular-nums;}
   .btn.small{font-size:12px;font-weight:800;padding:7px 12px;border-radius:10px;}
-  .sectionhead .shacts{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+  /* 일정 머리 — 「🧳 준비물」·「📋 일정 복사」·「+ 일정」 세 단추가 좁은 폰(360~390px)에서도 한 줄에 들어가게 */
+  .sectionhead .shacts{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex:0 0 auto;margin-left:auto;max-width:100%;}
+  @media (max-width:420px){
+    #viewPlan .sectionhead{gap:4px 6px;}
+    #viewPlan .shacts{gap:4px;}
+    #viewPlan .shacts .btn.small{font-size:11.5px;padding:6px 9px;gap:3px;}
+  }
   .copybtn.done{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);}
 
   .panelbox{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);}
@@ -337,6 +343,31 @@
   .sheet-title{font-size:16px;font-weight:800;letter-spacing:-.02em;word-break:break-all;}
   .sheet-sub{font-size:12px;color:var(--muted);margin-top:2px;}
   .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px calc(22px + env(safe-area-inset-bottom, 0px));}
+
+  /* ---------- 준비물 체크리스트 ---------- */
+  .packprog{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:7px;}
+  .packprog b{font-size:15px;font-weight:800;color:var(--accent);}
+  .packprog .packall{font-size:11.5px;font-weight:800;color:var(--ok);}
+  .packbar{height:7px;border-radius:999px;background:var(--line2);overflow:hidden;margin-bottom:12px;}
+  .packbar i{display:block;height:100%;border-radius:999px;background:var(--accent);transition:width .25s ease;}
+  .packadd{display:flex;gap:6px;margin-bottom:12px;}
+  .packadd input{flex:1 1 auto;min-width:0;font-family:inherit;font-size:16px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px;appearance:none;-webkit-appearance:none;}
+  .packadd input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(179,20,44,.12);}
+  .packadd .btn{flex:0 0 auto;padding:10px 13px;font-size:13px;}
+  .packlist{background:var(--panel2);border:1px solid var(--line);border-radius:13px;overflow:hidden;}
+  .packitem{display:flex;align-items:center;gap:8px;padding:8px 6px 8px 11px;border-bottom:1px solid var(--line2);}
+  .packitem:last-child{border-bottom:none;}
+  .packchk{appearance:none;flex:0 0 auto;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);color:transparent;font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .packchk.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  span.packchk{cursor:default;}
+  .packname{flex:1 1 auto;min-width:0;font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.35;}
+  .packitem.on .packname{text-decoration:line-through;color:var(--faint);font-weight:600;}
+  .packdel{appearance:none;flex:0 0 auto;border:0;background:transparent;color:var(--faint);font-size:13px;width:32px;height:32px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+  .packdel:active{background:var(--panel);color:#d92d20;}
+  .packempty{padding:24px 14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.6;background:var(--panel2);border:1px dashed var(--line);border-radius:13px;}
+  .packempty b{display:block;font-size:13.5px;color:var(--text);margin-bottom:3px;}
+  #packZero{display:flex;justify-content:center;margin-top:12px;}
+  #packZero:empty{display:none;}
 
   .f{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0;}
   .f>span{font-size:12px;color:var(--muted);font-weight:700;}
@@ -687,6 +718,7 @@
     <div class="sectionhead">
       <span class="shl"><b>일정</b><span class="cnt" id="planCount"></span></span>
       <span class="shacts">
+        <button class="btn small packbtn" id="btnPack" type="button">🧳 준비물</button>
         <button class="btn small copybtn hide" id="btnCopyPlan" type="button">📋 일정 복사</button>
         <button class="btn primary small" id="btnAddPlan" type="button">+ 일정</button>
       </span>
@@ -800,6 +832,8 @@
 'use strict';
 
 var KEY = 'travel.data.v1';
+var PACK_KEY = 'travel_packing_v1';   // 서버(Code_gs-3)가 준비물을 아직 모를 때 이 기기에만 담아 두는 곳
+var PACK_DEFAULTS = ['여권', '항공권·바우처', '트래블카드·현금', '유심/eSIM', '멀티어댑터·충전기', '상비약', '선크림·모자', '수영복·아쿠아슈즈', '휴지·물티슈', '지퍼백·에코백'];
 
 /* ---------------------------------------------------------------- 서버 연결
    Apps Script 를 배포하고 받은 웹 앱 주소(…/exec)를 아래 한 줄에 넣으면 공유 모드가 켜진다.
@@ -1141,12 +1175,35 @@ function defaults(){
 
         { id:'p20', date:'2027-01-30', time:'00:30', title:'인천행 출발', place:'깜란공항', memo:'에어서울', done:false }
       ]
-    }]
+    }],
+    packing: []
   };
+}
+
+/* 준비물 줄 — 서버(준비물 시트)와 이 기기 사본(travel_packing_v1)이 같은 모양을 쓴다.
+   { id, tripId, name, checked, by, ts } */
+function normPacking(list){
+  var out = [], seen = {};
+  (Array.isArray(list) ? list : []).forEach(function(p){
+    if (!p || !p.id) return;
+    var id = String(p.id);
+    if (seen[id]) return;
+    seen[id] = 1;
+    out.push({
+      id: id,
+      tripId: String(p.tripId || p.trip_id || ''),
+      name: String(p.name == null ? '' : p.name),
+      checked: !!p.checked,
+      by: String(p.by || p.updated_by || ''),
+      ts: String(p.ts == null ? '' : p.ts)
+    });
+  });
+  return out;
 }
 
 function normalize(d){
   if (!d || typeof d !== 'object' || !Array.isArray(d.trips)) return defaults();
+  d.packing = normPacking(d.packing);
   d.trips.forEach(function(t){
     t.id = t.id || uid('t_');
     t.name = String(t.name || '여행');
@@ -1247,6 +1304,21 @@ function normalize(d){
   return d;
 }
 
+function loadPackLocal(){
+  try {
+    var raw = localStorage.getItem(PACK_KEY);
+    if (raw == null) return null;
+    return normPacking(JSON.parse(raw));
+  } catch (e) { return null; }
+}
+function savePackLocal(list){
+  try { localStorage.setItem(PACK_KEY, JSON.stringify(list || [])); }
+  catch (e) { toast('저장하지 못했습니다 · 저장 공간을 확인해 주세요'); }
+}
+function clearPackLocal(){
+  try { localStorage.removeItem(PACK_KEY); } catch (e) {}
+}
+
 function load(){
   try {
     var raw = localStorage.getItem(KEY);
@@ -1256,6 +1328,9 @@ function load(){
 }
 
 var D = load();
+/* 아직 서버 준비물 칸이 없을 때는 이 기기에 담아 둔 준비물을 먼저 쓴다 */
+var packLocalBoot = loadPackLocal();
+if (packLocalBoot) D.packing = packLocalBoot;
 var state = { tab: 'exp', cat: null, editing: null, phFilter: 'all' };
 
 /* ---------------------------------------------------------------- 동기화 상태 */
@@ -1275,6 +1350,7 @@ var SYNC = {
   lastSync: 0,
   visBound: false,
   localOnly: false,   // 「이 기기에 있는 것만 보기」를 고른 상태
+  packServer: false,  // 서버 getData 가 packing 배열을 내려주는가(Code_gs-3 배포 후 true)
   online: []
 };
 
@@ -2169,6 +2245,156 @@ function copyPlanList(btn){
   });
 }
 
+/* ---------------------------------------------------------------- 준비물 체크리스트
+   일정 탭의 「🧳 준비물」 — 지금 보는 여행의 준비물을 담고 하나씩 체크한다.
+   서버(Code_gs-3)의 「준비물」 시트가 아직 없으면(getData 에 packing 이 없으면)
+   이 기기의 localStorage(travel_packing_v1)에 담아 두고, 서버가 준비물을 내려주기
+   시작하면 서버를 정본으로 삼는다(이 기기에만 있던 항목은 한 번 올려 옮긴다). */
+function packTs(){
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate())
+    + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+}
+function packOf(t){
+  if (!t) return [];
+  return D.packing.filter(function(p){ return p.tripId === t.id; });
+}
+function packById(id){
+  for (var i = 0; i < D.packing.length; i++) if (D.packing[i].id === id) return D.packing[i];
+  return null;
+}
+function packServerMode(){
+  return !!(SYNC.on && SYNC.ready && SYNC.packServer && !SYNC.localOnly);
+}
+/* 준비물을 바꾼 뒤 — 서버가 준비물을 알면 동기화 줄에 올리고, 아니면 이 기기에만 담아 둔다 */
+function persistPack(){
+  if (packServerMode()){
+    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {}
+    markDirty();
+  } else {
+    savePackLocal(D.packing);
+  }
+}
+function packRow(p, v){
+  var chk = v
+    ? '<span class="packchk' + (p.checked ? ' on' : '') + '" aria-hidden="true">✓</span>'
+    : '<button class="packchk' + (p.checked ? ' on' : '') + '" type="button" data-ptog="' + esc(p.id) + '"'
+      + ' aria-pressed="' + (p.checked ? 'true' : 'false') + '" aria-label="' + esc(p.name) + ' 완료">✓</button>';
+  var del = v ? ''
+    : '<button class="packdel" type="button" data-pdel="' + esc(p.id) + '" aria-label="' + esc(p.name) + ' 삭제">✕</button>';
+  return '<div class="packitem' + (p.checked ? ' on' : '') + '" data-pid="' + esc(p.id) + '">'
+    + chk + '<span class="packname">' + esc(p.name) + '</span>' + del + '</div>';
+}
+function renderPackSheet(){
+  var t = trip();
+  var box = $('packList');
+  if (!t || !box) return;
+  var v = isViewer();
+  var all = packOf(t);
+  var done = all.filter(function(p){ return p.checked; }).length;
+  var total = all.length;
+  var pr = $('packProg');
+  if (pr){
+    pr.innerHTML = '<span>완료 <b>' + done + '</b> / 전체 ' + total + '</span>'
+      + (total && done === total ? '<span class="packall">모두 챙겼습니다 ✓</span>' : '');
+  }
+  var bar = $('packBar');
+  if (bar) bar.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+  if (!total){
+    box.innerHTML = '<div class="packempty"><b>준비물이 없습니다</b>'
+      + (v ? '아직 올라온 준비물이 없습니다.' : '위에 적어 추가하거나, 아래 「기본 준비물 담기」로 시작해 보세요.') + '</div>';
+  } else {
+    /* 아직 안 챙긴 것 위에, 챙긴 것은 아래에 — 각각 담은 순서 그대로 */
+    var sorted = all.filter(function(p){ return !p.checked; }).concat(all.filter(function(p){ return p.checked; }));
+    box.innerHTML = '<div class="packlist">' + sorted.map(function(p){ return packRow(p, v); }).join('') + '</div>';
+  }
+  var zero = $('packZero');
+  if (zero){
+    /* 기본 준비물은 목록이 비어 있을 때만 — 원할 때 한 번에 채운다 */
+    zero.innerHTML = (!total && !v)
+      ? '<button class="btn" type="button" id="packSeedBtn">기본 준비물 담기</button>' : '';
+  }
+}
+function openPacking(){
+  var t = trip();
+  if (!t){ toast('여행을 먼저 만들어 주세요'); return; }
+  var v = isViewer();
+  var body = '<div class="packwrap">'
+    + '<div class="packprog" id="packProg"></div>'
+    + '<div class="packbar"><i id="packBar"></i></div>'
+    + (v ? ''
+      : '<div class="packadd">'
+        + '<input type="text" id="packInput" maxlength="60" placeholder="준비물 입력 (예) 여권 사본" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="준비물">'
+        + '<button class="btn primary" type="button" id="packAddBtn">+ 추가</button>'
+        + '</div>')
+    + '<div id="packList"></div>'
+    + '<div id="packZero"></div>'
+    + '</div>';
+  openSheet('준비물', t.name + (v ? ' · 보기 전용' : ''), body, function(){
+    var inp = $('packInput');
+    if (inp){
+      inp.addEventListener('keydown', function(ev){
+        if (ev.key === 'Enter'){ ev.preventDefault(); packAddFromInput(); }
+      });
+    }
+    renderPackSheet();
+  });
+}
+function packAddOne(t, name){
+  var rec = { id: uid('k_'), tripId: t.id, name: name, checked: false, by: storedUser() || '', ts: packTs() };
+  D.packing.push(rec);
+  return rec;
+}
+function packAddFromInput(){
+  if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
+  var t = trip();
+  var inp = $('packInput');
+  if (!t || !inp) return;
+  var name = oneLine(inp.value).slice(0, 60).trim();
+  if (!name){ try { inp.focus(); } catch (e) {} return; }
+  var dup = packOf(t).some(function(p){ return p.name === name; });
+  if (dup){ toast('이미 목록에 있습니다', 1800); try { inp.focus(); inp.select(); } catch (e) {} return; }
+  packAddOne(t, name);
+  persistPack();
+  inp.value = '';
+  renderPackSheet();
+  try { inp.focus(); } catch (e) {}
+}
+function packToggle(id){
+  if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
+  var rec = packById(id);
+  if (!rec) return;
+  rec.checked = !rec.checked;
+  rec.by = storedUser() || rec.by || '';
+  rec.ts = packTs();
+  persistPack();
+  renderPackSheet();
+}
+function packDelete(id){
+  if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
+  for (var i = 0; i < D.packing.length; i++){
+    if (D.packing[i].id === id){
+      D.packing.splice(i, 1);
+      persistPack();
+      renderPackSheet();
+      return;
+    }
+  }
+}
+function packSeedDefaults(){
+  if (isViewer()){ toast('보기 전용 사용자입니다'); return; }
+  var t = trip();
+  if (!t || packOf(t).length) return;
+  var ts = packTs();
+  PACK_DEFAULTS.forEach(function(name){
+    var rec = packAddOne(t, name);
+    rec.ts = ts;
+  });
+  persistPack();
+  renderPackSheet();
+  toast('기본 준비물 ' + PACK_DEFAULTS.length + '개를 담았습니다');
+}
+
 /* ---------------------------------------------------------------- 사진 화면
    크게 보기에서 손가락으로 넘긴다 — 왼쪽으로 밀면 다음 사진, 오른쪽으로 밀면 이전 사진.
    같이 보는 사람이 데스크톱에서도 확인할 수 있게 좌우 화살표 단추(‹ 이전 · › 다음)와
@@ -2752,6 +2978,7 @@ function renderAll(){
   else if (state.tab === 'plan') renderPlans();
   else renderPhotos();
   renderTab();
+  if ($('backdrop').classList.contains('show') && $('packList')) renderPackSheet();
 }
 
 /* ---------------------------------------------------------------- 시트 */
@@ -3568,6 +3795,8 @@ function api(action, arg){
   if (action === 'deleteExpense') return apiPost('deleteExpense', { id: arg });
   if (action === 'saveSchedule') return apiPost('saveSchedule', arg);
   if (action === 'deleteSchedule') return apiPost('deleteSchedule', { id: arg });
+  if (action === 'savePacking') return apiPost('savePacking', { packing: arg });
+  if (action === 'deletePacking') return apiPost('deletePacking', { id: arg });
   if (action === 'savePhoto') return apiPost('savePhoto', { photo: arg });
   if (action === 'deletePhoto') return apiPost('deletePhoto', { id: arg });
   if (action === 'uploadPhoto') return apiPost('uploadPhoto', arg);
@@ -3679,6 +3908,8 @@ function chooseUser(u){
 function adopt(data){
   SYNC.suspend = true;
   D = normalize(data);
+  /* 서버가 준비물을 아직 모를 때 — 이 기기에 담아 둔 준비물을 그대로 화면에 붙인다 */
+  if (!SYNC.packServer){ var lp = loadPackLocal(); if (lp) D.packing = lp; }
   if (!D.trips.some(function(t){ return t.id === D.current; })){
     D.current = D.trips.length ? D.trips[0].id : null;
   }
@@ -3724,9 +3955,36 @@ function localExtra(server){
 }
 
 function applyServer(j, boot){
-  var server = normalize({ v: 1, current: D.current, trips: j.trips || [] });
+  /* 서버 getData 에 packing 배열이 있으면 Code_gs-3 이상 — 서버를 정본으로 쓴다.
+     없으면(Code_gs-2 이하) 이 기기의 travel_packing_v1 에 담아 둔 준비물을 그대로 쓴다. */
+  var hasPack = Array.isArray(j.packing);
+  SYNC.packServer = hasPack;
+  var server = normalize({ v: 1, current: D.current, trips: j.trips || [], packing: hasPack ? j.packing : [] });
+  if (!hasPack) server.packing = loadPackLocal() || [];
   SYNC.version = String(j.version || '');
   SYNC.online = j.online || [];
+
+  /* 서버에 준비물 칸이 생긴 뒤 처음 들어올 때 — 전에 이 기기에만 담아 둔 준비물을 서버로 올려 옮긴다 */
+  if (hasPack){
+    var localPack = loadPackLocal();
+    if (localPack && localPack.length){
+      var havePack = {};
+      server.packing.forEach(function(p){ havePack[p.id] = 1; });
+      var tripIds = {};
+      server.trips.forEach(function(t){ tripIds[t.id] = 1; });
+      var movePack = localPack.filter(function(p){ return tripIds[p.tripId] && !havePack[p.id]; });
+      if (movePack.length && !isViewer()){
+        var withPack = clone(server);
+        withPack.packing = withPack.packing.concat(movePack);
+        SYNC.base = clone(server);          /* 보내기 전 서버 사본 — 이 기기에만 있던 항목이 savePacking 으로 올라간다 */
+        adopt(withPack);
+        SYNC.dirty = true;
+        kickPush();
+        return;
+      }
+      if (!movePack.length) clearPackLocal();
+    }
+  }
 
   var extra = boot ? localExtra(server) : null;
   if (extra){
@@ -3782,6 +4040,7 @@ var TRIP_KEYS = ['name', 'start', 'end', 'people', 'budget', 'fx', 'fxUSD', 'fxP
 var EXP_KEYS = ['date', 'cat', 'title', 'amount', 'cur', 'orig', 'rate', 'memo'];
 var PLAN_KEYS = ['date', 'time', 'title', 'place', 'memo', 'done'];
 var PH_KEYS = ['star', 'caption', 'date', 'src', 'refId'];
+var PACK_KEYS = ['tripId', 'name', 'checked'];
 
 function photoIdsOf(t, src, refId){
   var out = [];
@@ -3833,6 +4092,17 @@ function collectOps(base, now){
       }
     });
   });
+  /* 준비물 — 서버가 준비물 칸을 내려줄 때(packServer)만 보낸다. 옛 서버에 보내면 오류가 난다. */
+  if (SYNC.packServer){
+    var bK = {}, nK = {};
+    ((base && base.packing) || []).forEach(function(p){ bK[p.id] = p; });
+    ((now && now.packing) || []).forEach(function(p){ nK[p.id] = p; });
+    Object.keys(bK).forEach(function(id){ if (!nK[id]) ops.push({ a: 'deletePacking', id: id }); });
+    ((now && now.packing) || []).forEach(function(p){
+      var o = bK[p.id];
+      if (!o || !sameFields(p, o, PACK_KEYS)) ops.push({ a: 'savePacking', tripId: p.tripId, rec: p });
+    });
+  }
   return ops;
 }
 
@@ -3855,6 +4125,9 @@ function photoPayload(tripId, p){
     star: !!p.star, caption: p.caption || '', w: p.w || 0, h: p.h || 0,
     fileId: p.fileId || '', name: p.name || '', url: p.url || '' };
 }
+function packPayload(p){
+  return { id: p.id, tripId: p.tripId, name: p.name, checked: !!p.checked };
+}
 
 /* 사진 원본 — 방금 고른 사진은 메모리에, 예전 사진은 이 기기 IndexedDB 에 있다. */
 function photoData(id){
@@ -3869,6 +4142,8 @@ function perform(op){
   if (op.a === 'deleteExpense') return api('deleteExpense', op.id);
   if (op.a === 'saveSchedule') return api('saveSchedule', { plan: planPayload(op.tripId, op.rec, op.photoIds) });
   if (op.a === 'deleteSchedule') return api('deleteSchedule', op.id);
+  if (op.a === 'savePacking') return api('savePacking', packPayload(op.rec));
+  if (op.a === 'deletePacking') return api('deletePacking', op.id);
   if (op.a === 'savePhoto') return api('savePhoto', photoPayload(op.tripId, op.rec));
   if (op.a === 'deletePhoto') return api('deletePhoto', op.id);
   if (op.a === 'uploadPhoto'){
@@ -3928,6 +4203,7 @@ function kickPush(){
       return false;
     }
     SYNC.base = clone(sent);
+    if (SYNC.packServer) clearPackLocal();   /* 서버로 옮겼으니 이 기기 사본은 치운다 */
     /* 보내는 사이에 화면이 또 바뀌었으면 바로 한 번 더 보낸다(삭제가 되살아나지 않도록) */
     var more = SYNC.again || collectOps(SYNC.base, D).length > 0;
     SYNC.again = false;
@@ -3971,7 +4247,7 @@ function poll(){
     /* 받는 사이에 이 기기에서 고친 것이 생겼다면 서버 사본으로 덮지 않는다 (안 보낸 기록이 사라진다) */
     if (SYNC.dirty || SYNC.pushing) return true;
     var v = String(j.version || '');
-    if (v !== SYNC.version){
+    if (v !== SYNC.version || (Array.isArray(j.packing) && !SYNC.packServer)){
       SYNC.version = v;
       applyServer(j, false);
     } else {
@@ -4129,6 +4405,16 @@ document.addEventListener('click', function(e){
   el = e.target.closest('[data-close]');
   if (el){ closeSheet(); return; }
 
+  /* 준비물 체크리스트 — 체크 토글 · 삭제 · 추가 · 기본 담기 */
+  el = e.target.closest('[data-ptog]');
+  if (el){ packToggle(el.getAttribute('data-ptog')); return; }
+  el = e.target.closest('[data-pdel]');
+  if (el){ packDelete(el.getAttribute('data-pdel')); return; }
+  el = e.target.closest('#packAddBtn');
+  if (el){ packAddFromInput(); return; }
+  el = e.target.closest('#packSeedBtn');
+  if (el){ packSeedDefaults(); return; }
+
   if (e.target === $('lightbox')){ hideLightbox(); return; }
 
   /* 썸네일 ✕ — 사진 보기(data-photo)보다 먼저 잡아 크게 보기로 새지 않게 한다 */
@@ -4241,6 +4527,7 @@ $('btnAddExp').addEventListener('click', function(){ openExpense(null); });
 $('btnAddPlan').addEventListener('click', function(){ openPlan(null); });
 $('btnAddPhoto').addEventListener('click', function(){ openPhotoAdd(); });
 $('btnCopyPlan').addEventListener('click', function(){ copyPlanList(this); });
+$('btnPack').addEventListener('click', function(){ openPacking(); });
 $('lbClose').addEventListener('click', function(){ hideLightbox(); });
 $('lbSave').addEventListener('click', function(){
   var o = LB.opt;
